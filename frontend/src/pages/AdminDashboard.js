@@ -715,16 +715,27 @@ const AdminDashboard = () => {
     }
 
     try {
+      let response;
       if (editingGalleryItem) {
-        await axios.put(`https://ruh-dance-project.onrender.com/api/gallery/${editingGalleryItem._id}`, formData, { 
+        response = await axios.put(`https://ruh-dance-project.onrender.com/api/gallery/${editingGalleryItem._id}`, formData, { 
           headers: { ...config.headers }
         });
-        alert('Gallery Item Updated!');
+        const updatedItem = response.data?.data;
+        if (updatedItem && updatedItem.category === undefined) {
+          alert('Gallery item saved, but the backend server did not return a category. Please redeploy the Backend service on Render.');
+        } else {
+          alert('Gallery Item Updated!');
+        }
       } else {
-        await axios.post('https://ruh-dance-project.onrender.com/api/gallery', formData, { 
+        response = await axios.post('https://ruh-dance-project.onrender.com/api/gallery', formData, { 
           headers: { ...config.headers }
         });
-        alert('Gallery Item Added!');
+        const createdItem = response.data?.data;
+        if (createdItem && createdItem.category === undefined) {
+          alert('Gallery item added, but the backend server did not return a category. Please redeploy the Backend service on Render.');
+        } else {
+          alert('Gallery Item Added!');
+        }
       }
       setShowGalleryModal(false);
       fetchData();
