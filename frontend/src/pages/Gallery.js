@@ -1,8 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import axios from 'axios';
-import { LuPlay } from 'react-icons/lu';
 import './Gallery.css';
 import { resolveMediaUrl } from '../utils/media';
+
+const CATEGORY_ORDER = [
+  'Sangeet',
+  'Regular Classes',
+  'Competition Diaries',
+  'Corporate Events',
+  'Practice/Rehearsal Diaries',
+];
 
 const Gallery = () => {
   const [galleryItems, setGalleryItems] = useState([]);
@@ -30,6 +37,40 @@ const Gallery = () => {
     }
   };
 
+  const groupedSections = useMemo(() => {
+    const groups = new Map();
+    galleryItems.forEach((item) => {
+      const cat = (item.category && item.category.trim()) || 'Uncategorized';
+      if (!groups.has(cat)) {
+        groups.set(cat, []);
+      }
+      groups.get(cat).push(item);
+    });
+
+    const ordered = [];
+    CATEGORY_ORDER.forEach((cat) => {
+      if (groups.has(cat)) {
+        ordered.push({ category: cat, items: groups.get(cat) });
+        groups.delete(cat);
+      }
+    });
+
+    const uncategorized = groups.get('Uncategorized');
+    groups.delete('Uncategorized');
+
+    Array.from(groups.keys())
+      .sort((a, b) => a.localeCompare(b))
+      .forEach((cat) => {
+        ordered.push({ category: cat, items: groups.get(cat) });
+      });
+
+    if (uncategorized) {
+      ordered.push({ category: 'Uncategorized', items: uncategorized });
+    }
+
+    return ordered;
+  }, [galleryItems]);
+
   return (
     <div className="gallery-page-container">
       {/* Ambient Backgrounds */}
@@ -43,43 +84,53 @@ const Gallery = () => {
 
       {loading ? (
         <div className="loading-spinner" style={{ color: 'white', textAlign: 'center', marginTop: '50px' }}>Loading...</div>
+      ) : groupedSections.length > 0 ? (
+        <div className="gallery-sections-wrapper">
+          {groupedSections.map(({ category, items }) => (
+            <section key={category} className="gallery-category-section">
+              <div className="gallery-category-header">
+                <h2 className="gallery-category-title">{category}</h2>
+                <span className="gallery-category-divider" />
+              </div>
+              <div className="gallery-grid">
+                {items.map((item) => (
+                  <div 
+                    key={item._id} 
+                    className={`gallery-card-ui ${item.type === 'video' ? 'video-card' : ''}`}
+                    onClick={() => handleMediaClick(item)}
+                  >
+                    <div className="media-wrapper">
+                      {item.type === 'video' ? (
+                        <video 
+                          src={resolveMediaUrl(item.mediaUrl)} 
+                          loop 
+                          muted 
+                          playsInline 
+                          preload="metadata"
+                          onMouseEnter={(e) => e.target.play().catch(() => {})}
+                          onMouseLeave={(e) => e.target.pause()}
+                          style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
+                        />
+                      ) : (
+                        <img src={resolveMediaUrl(item.mediaUrl)} alt={item.title} loading="lazy" />
+                      )}
+                      
+                      <div className="overlay-content">
+                        <h3>{item.title}</h3>
+                        {item.description && <p>{item.description}</p>}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
       ) : (
         <div className="gallery-grid">
-          {galleryItems.length > 0 ? (
-            galleryItems.map((item) => (
-              <div 
-                key={item._id} 
-                className={`gallery-card-ui ${item.type === 'video' ? 'video-card' : ''}`}
-                onClick={() => handleMediaClick(item)}
-              >
-                <div className="media-wrapper">
-                  {item.type === 'video' ? (
-                    <video 
-                      src={resolveMediaUrl(item.mediaUrl)} 
-                      loop 
-                      muted 
-                      playsInline 
-                      preload="metadata"
-                      onMouseEnter={(e) => e.target.play().catch(() => {})}
-                      onMouseLeave={(e) => e.target.pause()}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }} 
-                    />
-                  ) : (
-                    <img src={resolveMediaUrl(item.mediaUrl)} alt={item.title} loading="lazy" />
-                  )}
-                  
-                  <div className="overlay-content">
-                    <h3>{item.title}</h3>
-                    {item.description && <p>{item.description}</p>}
-                  </div>
-                </div>
-              </div>
-            ))
-          ) : (
-            <div className="no-items-message">
-              <p>No gallery items found. Admin can add them in the Dashboard.</p>
-            </div>
-          )}
+          <div className="no-items-message">
+            <p>No gallery items found. Admin can add them in the Dashboard.</p>
+          </div>
         </div>
       )}
     </div>

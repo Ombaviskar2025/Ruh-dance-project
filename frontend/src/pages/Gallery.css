@@ -170,3 +170,39 @@
   letter-spacing: 0.16em !important;
   color: rgba(232, 224, 240, 0.60) !important;
 }
+
+.gallery-sections-wrapper {
+  max-width: 1300px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+}
+
+.gallery-category-section {
+  width: 100%;
+}
+
+.gallery-category-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.gallery-category-title {
+  font-family: 'Cormorant Garamond', 'Playfair Display', serif !important;
+  font-size: clamp(1.6rem, 3vw, 2.2rem) !important;
+  font-weight: 600 !important;
+  color: var(--brand-pink) !important;
+  margin: 0 !important;
+  white-space: nowrap;
+}
+
+.gallery-category-divider {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(to right, rgba(228, 145, 201, 0.4), transparent);
+}

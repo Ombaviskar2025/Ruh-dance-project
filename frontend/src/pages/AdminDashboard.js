@@ -17,6 +17,14 @@ import FinanceAdmin from '../components/FinanceAdmin';
 import { resolveMediaUrl } from '../utils/media';
 import ReportAdmin from '../components/ReportAdmin';
 
+const DEFAULT_GALLERY_CATEGORIES = [
+  'Sangeet',
+  'Regular Classes',
+  'Competition Diaries',
+  'Corporate Events',
+  'Practice/Rehearsal Diaries',
+];
+
 const DEFAULT_TYPOGRAPHY = {
   fontDisplay: "'Cormorant Garamond', 'Playfair Display', Georgia, serif",
   fontSubheading: "'Cormorant Garamond', 'Playfair Display', Georgia, serif",
@@ -241,8 +249,30 @@ const AdminDashboard = () => {
   const [galleryItems, setGalleryItems] = useState([]);
   const [showGalleryModal, setShowGalleryModal] = useState(false);
   const [editingGalleryItem, setEditingGalleryItem] = useState(null);
-  const [galleryFormData, setGalleryFormData] = useState({ title: '', description: '', type: 'photo', mediaUrl: '' });
+  const [galleryFormData, setGalleryFormData] = useState({ title: '', description: '', type: 'photo', category: 'Uncategorized', mediaUrl: '' });
   const [galleryFile, setGalleryFile] = useState(null);
+  const [galleryCategoryFilter, setGalleryCategoryFilter] = useState('All');
+  const [customGalleryCategories, setCustomGalleryCategories] = useState([]);
+  const [isAddingCustomCategory, setIsAddingCustomCategory] = useState(false);
+  const [newCustomCategory, setNewCustomCategory] = useState('');
+
+  const galleryCategories = useMemo(() => {
+    const set = new Set(DEFAULT_GALLERY_CATEGORIES);
+    galleryItems.forEach(item => {
+      const cat = item.category && item.category.trim();
+      if (cat && cat !== 'Uncategorized') set.add(cat);
+    });
+    customGalleryCategories.forEach(cat => {
+      const trimmed = cat && cat.trim();
+      if (trimmed && trimmed !== 'Uncategorized') set.add(trimmed);
+    });
+    return [...Array.from(set), 'Uncategorized'];
+  }, [galleryItems, customGalleryCategories]);
+
+  const filteredGalleryItems = useMemo(() => {
+    if (galleryCategoryFilter === 'All') return galleryItems;
+    return galleryItems.filter(item => (item.category || 'Uncategorized') === galleryCategoryFilter);
+  }, [galleryItems, galleryCategoryFilter]);
 
   // Signatures (Screen photo) State
   const [signatures, setSignatures] = useState([]);
@@ -633,17 +663,37 @@ const AdminDashboard = () => {
   const handleOpenGalleryModal = (item = null) => {
     if (item) {
       setEditingGalleryItem(item);
-      setGalleryFormData({ title: item.title, description: item.description || '', type: item.type || 'photo', mediaUrl: item.mediaUrl });
+      setGalleryFormData({
+        title: item.title,
+        description: item.description || '',
+        type: item.type || 'photo',
+        category: item.category || 'Uncategorized',
+        mediaUrl: item.mediaUrl
+      });
     } else {
       setEditingGalleryItem(null);
-      setGalleryFormData({ title: '', description: '', type: 'photo', mediaUrl: '' });
+      setGalleryFormData({ title: '', description: '', type: 'photo', category: 'Uncategorized', mediaUrl: '' });
     }
+    setIsAddingCustomCategory(false);
+    setNewCustomCategory('');
     setGalleryFile(null);
     setShowGalleryModal(true);
   };
 
   const handleSaveGallery = async (e) => {
     e.preventDefault();
+
+    let resolvedCategory = galleryFormData.category || 'Uncategorized';
+    if (isAddingCustomCategory) {
+      const trimmed = newCustomCategory.trim();
+      if (!trimmed) {
+        return alert('Please enter a custom category name or cancel adding a new category.');
+      }
+      resolvedCategory = trimmed;
+      if (!galleryCategories.includes(trimmed)) {
+        setCustomGalleryCategories(prev => [...prev, trimmed]);
+      }
+    }
 
     // Validate: must have either a file or a URL
     if (!galleryFile && !galleryFormData.mediaUrl.trim()) {
@@ -654,6 +704,7 @@ const AdminDashboard = () => {
     formData.append('title', galleryFormData.title);
     formData.append('description', galleryFormData.description);
     formData.append('type', galleryFormData.type);
+    formData.append('category', resolvedCategory);
 
     if (galleryFile) {
       // File takes priority — upload it, backend will set the Cloudinary URL
@@ -1149,16 +1200,35 @@ const AdminDashboard = () => {
         )}        {activeTab === 'Gallery' && (
           <div className="admin-content-main">
             <section className="management-card-full">
-              <div className="section-header-flex" style={{ padding: '20px 25px' }}>
+              <div className="section-header-flex" style={{ padding: '20px 25px', gap: '12px', flexWrap: 'wrap' }}>
                 <h3>Gallery Management</h3>
-                <button className="add-btn" onClick={() => handleOpenGalleryModal(null)}><LuPlus /> Add Media</button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                  <select
+                    className="modal-form-input"
+                    style={{ width: 'auto', minWidth: '190px', padding: '8px 12px' }}
+                    value={galleryCategoryFilter}
+                    onChange={(e) => setGalleryCategoryFilter(e.target.value)}
+                    aria-label="Filter gallery by category"
+                  >
+                    <option value="All">All Categories ({galleryItems.length})</option>
+                    {galleryCategories.map(cat => {
+                      const count = galleryItems.filter(item => (item.category || 'Uncategorized') === cat).length;
+                      return (
+                        <option key={cat} value={cat}>
+                          {cat} ({count})
+                        </option>
+                      );
+                    })}
+                  </select>
+                  <button className="add-btn" onClick={() => handleOpenGalleryModal(null)}><LuPlus /> Add Media</button>
+                </div>
               </div>
               <table className="management-table">
                 <thead>
-                  <tr><th>Type</th><th>Preview</th><th>Title</th><th>Action</th></tr>
+                  <tr><th>Type</th><th>Preview</th><th>Title</th><th>Category</th><th>Action</th></tr>
                 </thead>
                 <tbody>
-                  {galleryItems.length > 0 ? galleryItems.map(item => (
+                  {filteredGalleryItems.length > 0 ? filteredGalleryItems.map(item => (
                     <tr key={item._id}>
                       <td style={{ fontWeight: 'bold', textTransform: 'capitalize' }}>{item.type}</td>
                       <td>
@@ -1170,6 +1240,21 @@ const AdminDashboard = () => {
                       </td>
                       <td>{item.title}</td>
                       <td>
+                        <span style={{
+                          display: 'inline-block',
+                          padding: '4px 10px',
+                          borderRadius: '999px',
+                          fontSize: '0.78rem',
+                          fontWeight: 600,
+                          background: 'rgba(228, 145, 201, 0.14)',
+                          color: '#E491C9',
+                          border: '1px solid rgba(228, 145, 201, 0.3)',
+                          whiteSpace: 'nowrap'
+                        }}>
+                          {item.category || 'Uncategorized'}
+                        </span>
+                      </td>
+                      <td>
                         <div className="table-actions-group">
                           <button className="table-action-btn edit-btn" title="Edit" onClick={() => handleOpenGalleryModal(item)} aria-label="Edit item">
                             <LuPencil size={15} />
@@ -1180,7 +1265,7 @@ const AdminDashboard = () => {
                         </div>
                       </td>
                     </tr>
-                  )) : <tr><td colSpan="4" style={{textAlign:'center'}}>No gallery items found</td></tr>}
+                  )) : <tr><td colSpan="5" style={{textAlign:'center'}}>No gallery items found</td></tr>}
                 </tbody>
               </table>
             </section>
@@ -2083,6 +2168,71 @@ const AdminDashboard = () => {
                 <option value="photo">📸 Photo</option>
                 <option value="video">🎬 Video</option>
               </Input>
+            </FormGroup>
+            <FormGroup>
+              <Label>Category</Label>
+              <Input
+                type="select"
+                className="modal-form-input"
+                value={isAddingCustomCategory ? '__add_new__' : (galleryFormData.category || 'Uncategorized')}
+                onChange={e => {
+                  const val = e.target.value;
+                  if (val === '__add_new__') {
+                    setIsAddingCustomCategory(true);
+                    setNewCustomCategory('');
+                  } else {
+                    setIsAddingCustomCategory(false);
+                    setGalleryFormData({ ...galleryFormData, category: val });
+                  }
+                }}
+              >
+                {galleryCategories.map(cat => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+                <option value="__add_new__">+ Add New Category...</option>
+              </Input>
+              {isAddingCustomCategory && (
+                <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
+                  <Input
+                    className="modal-form-input"
+                    value={newCustomCategory}
+                    onChange={e => setNewCustomCategory(e.target.value)}
+                    placeholder="Enter new category name..."
+                    autoFocus
+                  />
+                  <Button
+                    type="button"
+                    className="add-btn"
+                    style={{ whiteSpace: 'nowrap' }}
+                    onClick={() => {
+                      const trimmed = newCustomCategory.trim();
+                      if (!trimmed) {
+                        alert('Please enter a category name.');
+                        return;
+                      }
+                      if (!galleryCategories.includes(trimmed)) {
+                        setCustomGalleryCategories(prev => [...prev, trimmed]);
+                      }
+                      setGalleryFormData({ ...galleryFormData, category: trimmed });
+                      setIsAddingCustomCategory(false);
+                      setNewCustomCategory('');
+                    }}
+                  >
+                    Add
+                  </Button>
+                  <Button
+                    type="button"
+                    color="secondary"
+                    outline
+                    onClick={() => {
+                      setIsAddingCustomCategory(false);
+                      setNewCustomCategory('');
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              )}
             </FormGroup>
 
             {/* Dual upload option */}

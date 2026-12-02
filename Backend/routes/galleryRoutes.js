@@ -22,7 +22,7 @@ router.get('/', async (req, res) => {
 // @access  Private (Admin)
 router.post('/', protect, upload.single('media'), async (req, res) => {
   try {
-    const { title, description, type } = req.body;
+    const { title, description, type, category } = req.body;
     let mediaUrl = req.body.mediaUrl ? req.body.mediaUrl.trim() : '';
 
     // If a file was uploaded, save via Cloudinary or local fallback
@@ -43,6 +43,7 @@ router.post('/', protect, upload.single('media'), async (req, res) => {
       title,
       description,
       type: type || 'photo',
+      category: category && category.trim() ? category.trim() : 'Uncategorized',
       mediaUrl,
     });
 
@@ -59,7 +60,7 @@ router.post('/', protect, upload.single('media'), async (req, res) => {
 // @access  Private (Admin)
 router.put('/:id', protect, upload.single('media'), async (req, res) => {
   try {
-    const { title, description, type } = req.body;
+    const { title, description, type, category } = req.body;
     let mediaUrl = req.body.mediaUrl ? req.body.mediaUrl.trim() : '';
 
     // If a new file was uploaded, save via Cloudinary or local fallback
@@ -78,6 +79,7 @@ router.put('/:id', protect, upload.single('media'), async (req, res) => {
     if (title) item.title = title;
     if (description !== undefined) item.description = description;
     if (type) item.type = type;
+    if (category !== undefined) item.category = category.trim() || 'Uncategorized';
     if (mediaUrl) item.mediaUrl = mediaUrl;
 
     await item.save();

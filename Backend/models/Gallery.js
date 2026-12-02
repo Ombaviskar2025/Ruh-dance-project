@@ -18,6 +18,11 @@ const gallerySchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  category: {
+    type: String,
+    default: 'Uncategorized',
+    trim: true,
+  },
   createdAt: {
     type: Date,
     default: Date.now,
