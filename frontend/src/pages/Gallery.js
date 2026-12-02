@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import axios from 'axios';
+import { LuX, LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import './Gallery.css';
 import { resolveMediaUrl } from '../utils/media';
 
@@ -14,6 +15,7 @@ const CATEGORY_ORDER = [
 const Gallery = () => {
   const [galleryItems, setGalleryItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [selectedIndex, setSelectedIndex] = useState(null);
 
   useEffect(() => {
     const fetchGallery = async () => {
@@ -30,12 +32,6 @@ const Gallery = () => {
     };
     fetchGallery();
   }, []);
-
-  const handleMediaClick = (item) => {
-    if (item.type === 'video' && item.mediaUrl) {
-      window.open(item.mediaUrl, '_blank');
-    }
-  };
 
   const groupedSections = useMemo(() => {
     const groups = new Map();
@@ -70,6 +66,53 @@ const Gallery = () => {
 
     return ordered;
   }, [galleryItems]);
+
+  const orderedItems = useMemo(
+    () => groupedSections.flatMap((section) => section.items),
+    [groupedSections]
+  );
+
+  const selectedItem = selectedIndex !== null ? orderedItems[selectedIndex] : null;
+
+  const closeLightbox = useCallback(() => {
+    setSelectedIndex(null);
+  }, []);
+
+  const showPrev = useCallback((e) => {
+    if (e) e.stopPropagation();
+    if (orderedItems.length === 0) return;
+    setSelectedIndex((prev) => (prev === null ? 0 : (prev - 1 + orderedItems.length) % orderedItems.length));
+  }, [orderedItems.length]);
+
+  const showNext = useCallback((e) => {
+    if (e) e.stopPropagation();
+    if (orderedItems.length === 0) return;
+    setSelectedIndex((prev) => (prev === null ? 0 : (prev + 1) % orderedItems.length));
+  }, [orderedItems.length]);
+
+  const handleMediaClick = (item) => {
+    const idx = orderedItems.findIndex((i) => i._id === item._id);
+    setSelectedIndex(idx >= 0 ? idx : 0);
+  };
+
+  useEffect(() => {
+    if (selectedIndex === null) return undefined;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'ArrowLeft') showPrev();
+      if (e.key === 'ArrowRight') showNext();
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [selectedIndex, closeLightbox, showPrev, showNext]);
 
   return (
     <div className="gallery-page-container">
@@ -130,6 +173,93 @@ const Gallery = () => {
         <div className="gallery-grid">
           <div className="no-items-message">
             <p>No gallery items found. Admin can add them in the Dashboard.</p>
+          </div>
+        </div>
+      )}
+
+      {selectedItem && (
+        <div
+          className="gallery-lightbox-backdrop"
+          onClick={closeLightbox}
+          role="dialog"
+          aria-modal="true"
+          aria-label={selectedItem.title || 'Gallery media preview'}
+        >
+          <div className="gallery-lightbox-content" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="gallery-lightbox-close"
+              onClick={closeLightbox}
+              aria-label="Close preview"
+              title="Close"
+            >
+              <LuX size={22} />
+            </button>
+
+            {orderedItems.length > 1 && (
+              <button
+                type="button"
+                className="gallery-lightbox-nav gallery-lightbox-prev"
+                onClick={showPrev}
+                aria-label="Previous media"
+                title="Previous"
+              >
+                <LuChevronLeft size={28} />
+              </button>
+            )}
+
+            <div className="gallery-lightbox-media-box">
+              {selectedItem.type === 'video' ? (
+                <video
+                  key={selectedItem._id}
+                  src={resolveMediaUrl(selectedItem.mediaUrl)}
+                  controls
+                  autoPlay
+                  playsInline
+                  className="gallery-lightbox-media"
+                />
+              ) : (
+                <img
+                  key={selectedItem._id}
+                  src={resolveMediaUrl(selectedItem.mediaUrl)}
+                  alt={selectedItem.title}
+                  className="gallery-lightbox-media"
+                />
+              )}
+            </div>
+
+            {orderedItems.length > 1 && (
+              <button
+                type="button"
+                className="gallery-lightbox-nav gallery-lightbox-next"
+                onClick={showNext}
+                aria-label="Next media"
+                title="Next"
+              >
+                <LuChevronRight size={28} />
+              </button>
+            )}
+
+            <div className="gallery-lightbox-footer">
+              <div className="gallery-lightbox-meta">
+                <h3>{selectedItem.title}</h3>
+                {selectedItem.description && <p>{selectedItem.description}</p>}
+              </div>
+              <div className="gallery-lightbox-actions">
+                {orderedItems.length > 1 && (
+                  <span className="gallery-lightbox-counter">
+                    {selectedIndex + 1} / {orderedItems.length}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="gallery-lightbox-cancel-btn"
+                  onClick={closeLightbox}
+                >
+                  Close
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
