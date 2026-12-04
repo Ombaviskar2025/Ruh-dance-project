@@ -244,6 +244,7 @@ const AdminDashboard = () => {
   const [previousTheme, setPreviousTheme] = useState(null);
   const [newThemeName, setNewThemeName] = useState('');
   const [isSavingCustomTheme, setIsSavingCustomTheme] = useState(false);
+  const [demoViewport, setDemoViewport] = useState('desktop');
 
     // Gallery State
   const [galleryItems, setGalleryItems] = useState([]);
@@ -2125,6 +2126,389 @@ const AdminDashboard = () => {
 
                       <div style={{ marginTop: '14px', fontSize: '0.78rem', color: '#888', display: 'flex', alignItems: 'center', gap: '6px' }}>
                         <span>💡 Click <strong>Save Website Theme</strong> below to permanently apply these fonts & colors across your live site!</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Live Website Demo View Window */}
+                  <div
+                    className="settings-group"
+                    style={{
+                      background: 'rgba(15, 12, 30, 0.6)',
+                      padding: '20px',
+                      borderRadius: '14px',
+                      border: '1px solid rgba(228,145,201,0.25)',
+                      marginBottom: '26px'
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <h6 style={{ color: 'var(--brand-pink)', margin: 0, fontWeight: 'bold', fontSize: '0.95rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                          👁️ Live Website Demo View
+                        </h6>
+                        <span style={{ fontSize: '0.7rem', color: '#2ecc71', background: 'rgba(46, 204, 113, 0.1)', padding: '2px 8px', borderRadius: '10px' }}>
+                          Real-time
+                        </span>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(0,0,0,0.3)', padding: '4px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.08)' }}>
+                        {['desktop', 'mobile'].map((mode) => (
+                          <button
+                            key={mode}
+                            type="button"
+                            onClick={() => setDemoViewport(mode)}
+                            style={{
+                              padding: '4px 12px',
+                              fontSize: '0.74rem',
+                              borderRadius: '7px',
+                              border: 'none',
+                              cursor: 'pointer',
+                              textTransform: 'capitalize',
+                              fontWeight: 600,
+                              background: demoViewport === mode ? 'linear-gradient(135deg, var(--wine), var(--brand-purple))' : 'transparent',
+                              color: demoViewport === mode ? '#fff' : 'rgba(255,255,255,0.6)',
+                              transition: 'all 0.2s ease'
+                            }}
+                          >
+                            {mode === 'desktop' ? '🖥️ Desktop' : '📱 Mobile'}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Browser Frame */}
+                    <div
+                      style={{
+                        maxWidth: demoViewport === 'mobile' ? '375px' : '100%',
+                        margin: '0 auto',
+                        borderRadius: '12px',
+                        overflow: 'hidden',
+                        border: `1px solid ${themeState.brandPink || '#E491C9'}44`,
+                        background: themeState.darkNavy || '#15173D',
+                        boxShadow: `0 14px 36px rgba(0, 0, 0, 0.45), 0 0 24px ${themeState.brandPurple || '#982598'}22`,
+                        transition: 'max-width 0.3s ease'
+                      }}
+                    >
+                      {/* Browser Chrome Bar */}
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: '9px 14px',
+                          background: 'rgba(0, 0, 0, 0.45)',
+                          borderBottom: '1px solid rgba(255,255,255,0.08)'
+                        }}
+                      >
+                        <div style={{ display: 'flex', gap: '6px' }}>
+                          <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#ff5f56', display: 'inline-block' }} />
+                          <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#ffbd2e', display: 'inline-block' }} />
+                          <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#27c93f', display: 'inline-block' }} />
+                        </div>
+                        <div
+                          style={{
+                            flex: 1,
+                            maxWidth: '320px',
+                            margin: '0 12px',
+                            padding: '3px 10px',
+                            borderRadius: '6px',
+                            background: 'rgba(255,255,255,0.06)',
+                            color: 'rgba(255,255,255,0.65)',
+                            fontSize: '0.7rem',
+                            textAlign: 'center',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis'
+                          }}
+                        >
+                          https://ruhdanceproduction.com
+                        </div>
+                        <span style={{ fontSize: '0.68rem', color: themeState.brandPink || '#E491C9', fontWeight: 600 }}>
+                          Live Sync
+                        </span>
+                      </div>
+
+                      {/* Mini Website Content */}
+                      <div
+                        style={{
+                          background: `radial-gradient(circle at 80% 10%, ${themeState.brandPurple || '#982598'}33, transparent 55%), radial-gradient(circle at 15% 85%, ${themeState.deepPurple || '#4B0082'}55, transparent 55%), ${themeState.darkNavy || '#15173D'}`,
+                          color: typographyState.colorBody || themeState.lightGray || '#F1E9E9',
+                          fontFamily: typographyState.fontBody
+                        }}
+                      >
+                        {/* Mini Navbar */}
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            padding: '12px 18px',
+                            background: 'rgba(0, 0, 0, 0.25)',
+                            borderBottom: `1px solid ${themeState.lightPurple || '#D8BFD8'}22`
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px' }}>
+                            <span
+                              style={{
+                                fontFamily: typographyState.fontDisplay,
+                                fontStyle: typographyState.headingStyle || 'normal',
+                                color: typographyState.colorH1 || themeState.brandPink || '#E491C9',
+                                fontWeight: 800,
+                                fontSize: '1.05rem',
+                                letterSpacing: '1.5px'
+                              }}
+                            >
+                              RUH
+                            </span>
+                            {demoViewport === 'desktop' && (
+                              <span
+                                style={{
+                                  fontFamily: typographyState.fontSubheading || typographyState.fontDisplay,
+                                  color: typographyState.colorBodyMuted || '#B3A6C4',
+                                  fontSize: '0.62rem',
+                                  letterSpacing: '2px'
+                                }}
+                              >
+                                DANCE PRODUCTION
+                              </span>
+                            )}
+                          </div>
+
+                          {demoViewport === 'desktop' && (
+                            <div style={{ display: 'flex', gap: '14px', fontSize: '0.72rem', color: typographyState.colorBody || '#E8E0F0' }}>
+                              <span style={{ color: typographyState.colorAccent || themeState.brandPink || '#E491C9', fontWeight: 600 }}>Home</span>
+                              <span>Styles</span>
+                              <span>Productions</span>
+                              <span>DMT</span>
+                              <span>Contact</span>
+                            </div>
+                          )}
+
+                          <span
+                            style={{
+                              padding: '4px 12px',
+                              borderRadius: '20px',
+                              fontSize: '0.7rem',
+                              fontWeight: 600,
+                              color: '#fff',
+                              background: `linear-gradient(135deg, ${themeState.wine || '#8B1E3F'}, ${themeState.brandPurple || '#982598'})`,
+                              border: `1px solid ${themeState.brandPink || '#E491C9'}66`
+                            }}
+                          >
+                            Join Now
+                          </span>
+                        </div>
+
+                        {/* Mini Hero Section */}
+                        <div
+                          style={{
+                            padding: demoViewport === 'mobile' ? '26px 16px' : '32px 24px',
+                            textAlign: 'center',
+                            borderBottom: `1px solid ${themeState.lightPurple || '#D8BFD8'}18`
+                          }}
+                        >
+                          <span
+                            style={{
+                              display: 'inline-block',
+                              fontSize: '0.62rem',
+                              letterSpacing: '2px',
+                              textTransform: 'uppercase',
+                              color: typographyState.colorAccent || themeState.brandPink || '#E491C9',
+                              background: `${themeState.brandPink || '#E491C9'}1A`,
+                              border: `1px solid ${themeState.brandPink || '#E491C9'}4D`,
+                              padding: '3px 10px',
+                              borderRadius: '14px',
+                              marginBottom: '10px'
+                            }}
+                          >
+                            ✦ Classical & Contemporary
+                          </span>
+
+                          <h2
+                            style={{
+                              fontFamily: typographyState.fontDisplay,
+                              fontStyle: typographyState.headingStyle || 'normal',
+                              color: typographyState.colorH1 || themeState.brandPink || '#E491C9',
+                              fontSize: demoViewport === 'mobile' ? '1.75rem' : '2.2rem',
+                              fontWeight: 800,
+                              letterSpacing: '3px',
+                              margin: '0 0 4px 0',
+                              lineHeight: 1.1
+                            }}
+                          >
+                            RUH
+                          </h2>
+
+                          <h4
+                            style={{
+                              fontFamily: typographyState.fontSubheading || typographyState.fontDisplay,
+                              color: typographyState.colorH3 || '#D4A0E8',
+                              fontSize: demoViewport === 'mobile' ? '0.82rem' : '0.95rem',
+                              letterSpacing: '3px',
+                              textTransform: 'uppercase',
+                              margin: '0 0 10px 0',
+                              fontWeight: 600
+                            }}
+                          >
+                            Dance Production
+                          </h4>
+
+                          <p
+                            style={{
+                              fontFamily: typographyState.fontBody,
+                              color: typographyState.colorBody || themeState.lightGray || '#E8E0F0',
+                              fontSize: '0.8rem',
+                              maxWidth: '500px',
+                              margin: '0 auto 16px',
+                              lineHeight: 1.55
+                            }}
+                          >
+                            Bridging technical dance excellence with emotional healing. Experience Kathak, Contemporary, Ballet & Dance Movement Therapy.
+                          </p>
+
+                          <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                            <span
+                              style={{
+                                padding: '7px 18px',
+                                borderRadius: '24px',
+                                fontSize: '0.76rem',
+                                fontWeight: 600,
+                                color: '#fff',
+                                background: `linear-gradient(135deg, ${themeState.wine || '#8B1E3F'}, ${themeState.brandPink || '#E491C9'})`,
+                                boxShadow: `0 4px 14px ${themeState.brandPink || '#E491C9'}44`
+                              }}
+                            >
+                              Join Now
+                            </span>
+                            <span
+                              style={{
+                                padding: '7px 18px',
+                                borderRadius: '24px',
+                                fontSize: '0.76rem',
+                                fontWeight: 600,
+                                color: typographyState.colorAccent || themeState.brandPink || '#E491C9',
+                                background: 'rgba(255,255,255,0.04)',
+                                border: `1px solid ${themeState.lightPurple || '#D8BFD8'}55`
+                              }}
+                            >
+                              Explore Styles
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Mini Content Cards Section */}
+                        <div style={{ padding: demoViewport === 'mobile' ? '18px 14px' : '22px 24px' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '12px' }}>
+                            <h5
+                              style={{
+                                fontFamily: typographyState.fontDisplay,
+                                fontStyle: typographyState.headingStyle || 'normal',
+                                color: typographyState.colorH2 || themeState.brandPink || '#E491C9',
+                                fontSize: '1.05rem',
+                                margin: 0,
+                                fontWeight: 700
+                              }}
+                            >
+                              Masterclasses & Productions
+                            </h5>
+                            <span
+                              style={{
+                                fontSize: '0.7rem',
+                                color: typographyState.colorAccent || themeState.brandPink || '#E491C9',
+                                fontWeight: 600
+                              }}
+                            >
+                              View All →
+                            </span>
+                          </div>
+
+                          <div
+                            style={{
+                              display: 'grid',
+                              gridTemplateColumns: demoViewport === 'mobile' ? '1fr' : 'repeat(3, 1fr)',
+                              gap: '12px'
+                            }}
+                          >
+                            {[
+                              { tag: 'CLASSICAL', title: 'Kathak Mastery', desc: 'Graceful storytelling, rhythm & traditional footwork.', meta: 'Mon & Wed • 6:00 PM' },
+                              { tag: 'MODERN', title: 'Contemporary Flow', desc: 'Fluid movement, floorwork & expressive choreography.', meta: 'Tue & Thu • 7:30 PM' },
+                              { tag: 'WELLNESS', title: 'DMT Healing', desc: 'Dance Movement Therapy for mind-body harmony.', meta: 'Weekends • 10:00 AM' }
+                            ].map((card) => (
+                              <div
+                                key={card.title}
+                                style={{
+                                  background: `linear-gradient(160deg, ${themeState.deepPurple || '#4B0082'}33, rgba(0, 0, 0, 0.35))`,
+                                  border: `1px solid ${themeState.lightPurple || '#D8BFD8'}2A`,
+                                  borderRadius: '10px',
+                                  padding: '12px'
+                                }}
+                              >
+                                <span
+                                  style={{
+                                    display: 'inline-block',
+                                    fontSize: '0.58rem',
+                                    letterSpacing: '1.5px',
+                                    color: typographyState.colorAccent || themeState.brandPink || '#E491C9',
+                                    fontWeight: 700,
+                                    marginBottom: '4px'
+                                  }}
+                                >
+                                  {card.tag}
+                                </span>
+                                <h6
+                                  style={{
+                                    fontFamily: typographyState.fontSubheading || typographyState.fontDisplay,
+                                    color: typographyState.colorH3 || '#D4A0E8',
+                                    fontSize: '0.86rem',
+                                    margin: '0 0 4px 0',
+                                    fontWeight: 600
+                                  }}
+                                >
+                                  {card.title}
+                                </h6>
+                                <p
+                                  style={{
+                                    fontFamily: typographyState.fontBody,
+                                    color: typographyState.colorBody || themeState.lightGray || '#E8E0F0',
+                                    fontSize: '0.73rem',
+                                    margin: '0 0 8px 0',
+                                    lineHeight: 1.45
+                                  }}
+                                >
+                                  {card.desc}
+                                </p>
+                                <span
+                                  style={{
+                                    fontFamily: typographyState.fontBody,
+                                    color: typographyState.colorBodyMuted || '#B3A6C4',
+                                    fontSize: '0.67rem'
+                                  }}
+                                >
+                                  {card.meta}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Mini Footer */}
+                        <div
+                          style={{
+                            padding: '10px 18px',
+                            background: 'rgba(0, 0, 0, 0.35)',
+                            borderTop: `1px solid ${themeState.lightPurple || '#D8BFD8'}18`,
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            fontSize: '0.68rem',
+                            color: typographyState.colorBodyMuted || '#B3A6C4'
+                          }}
+                        >
+                          <span>© Ruh Dance Production</span>
+                          <span style={{ color: typographyState.colorAccent || themeState.brandPink || '#E491C9' }}>
+                            The Language of the Soul
+                          </span>
+                        </div>
                       </div>
                     </div>
                   </div>
