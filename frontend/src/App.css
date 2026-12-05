@@ -90,7 +90,8 @@
 }
 
 .main-header {
-  background: rgba(18, 11, 30, 0.92);
+  background: var(--dark-navy);
+  background: color-mix(in srgb, var(--dark-navy) 92%, transparent);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid rgba(228, 145, 201, 0.16);
@@ -516,7 +517,8 @@
   position: absolute;
   top: calc(100% + 15px);
   right: 0;
-  background: rgba(21, 23, 61, 0.9);
+  background: var(--dark-navy);
+  background: color-mix(in srgb, var(--deep-purple) 35%, var(--dark-navy));
   backdrop-filter: blur(25px);
   -webkit-backdrop-filter: blur(25px);
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
@@ -738,7 +740,7 @@
 }
 
 .glass-hero-panel {
-  background: rgba(255, 255, 255, 0.03);
+  background: color-mix(in srgb, var(--deep-purple) 30%, color-mix(in srgb, var(--dark-navy) 85%, transparent));
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -809,7 +811,7 @@
 }
 
 .modern-btn {
-  background: linear-gradient(90deg, var(--brand-purple), var(--brand-pink));
+  background: linear-gradient(90deg, var(--wine), var(--brand-purple));
   color: white;
   border: none;
   padding: 15px 40px;
@@ -886,7 +888,7 @@
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(21, 23, 61, 0.8);
+  background: color-mix(in srgb, var(--dark-navy) 82%, transparent);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   display: flex;
@@ -896,7 +898,7 @@
 }
 
 .modern-modal-content {
-  background: rgba(255, 255, 255, 0.05);
+  background: color-mix(in srgb, var(--deep-purple) 35%, var(--dark-navy));
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 20px;
   padding: 40px;
@@ -1001,7 +1003,7 @@ input:-webkit-autofill:active {
 
 /* Global Navigation & Header Modernization */
 .modern-glass-header {
-  background: rgba(21, 23, 61, 0.5) !important;
+  background: color-mix(in srgb, var(--dark-navy) 80%, transparent) !important;
   backdrop-filter: blur(15px);
   -webkit-backdrop-filter: blur(15px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -1127,7 +1129,7 @@ input:-webkit-autofill:active {
   top: 100%;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(21, 23, 61, 0.95);
+  background: color-mix(in srgb, var(--dark-navy) 95%, transparent);
   backdrop-filter: blur(15px);
   min-width: 180px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
@@ -1240,7 +1242,7 @@ input:-webkit-autofill:active {
   left: 0;
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, rgba(21, 23, 61, 0.7) 0%, rgba(75, 0, 130, 0.4) 100%);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--dark-navy) 70%, transparent) 0%, color-mix(in srgb, var(--deep-purple) 40%, transparent) 100%);
 }
 
 /* 6. Cinematic Fullscreen Video Header */
@@ -1358,7 +1360,7 @@ input:-webkit-autofill:active {
 }
 
 .cinematic-btn.primary-pink {
-  background-color: var(--brand-pink); /* pink matching example */
+  background: linear-gradient(135deg, var(--wine), var(--brand-purple));
   color: white;
   border: 1px solid var(--brand-pink);
 }
@@ -1453,7 +1455,7 @@ input:-webkit-autofill:active {
 .mobile-menu-btn { display: none; background: none; border: none; cursor: pointer; padding: 5px; }
 .mobile-sidebar-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; background: rgba(0, 0, 0, 0.5); z-index: 2000; opacity: 0; pointer-events: none; transition: opacity 0.3s ease; }
 .mobile-sidebar-overlay.open { opacity: 1; pointer-events: all; }
-.mobile-sidebar { position: fixed; top: 0; right: 0; width: 280px; max-width: 80vw; height: 100vh; background-color: var(--bg-color, #1a0f2e); z-index: 2001; box-shadow: -5px 0 15px rgba(0,0,0,0.5); transform: translateX(100%); transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1); display: flex; flex-direction: column; overflow: hidden; }
+.mobile-sidebar { position: fixed; top: 0; right: 0; width: 280px; max-width: 80vw; height: 100vh; background-color: var(--dark-navy); z-index: 2001; box-shadow: -5px 0 15px rgba(0,0,0,0.5); transform: translateX(100%); transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1); display: flex; flex-direction: column; overflow: hidden; }
 .mobile-sidebar.open { transform: translateX(0); }
 .mobile-sidebar-header { display: flex; justify-content: flex-end; padding: 25px 25px 10px 20px; flex-shrink: 0; }
 .close-sidebar-btn { background: none; border: none; cursor: pointer; }
@@ -1618,14 +1620,14 @@ input:-webkit-autofill:active {
   appearance: none !important;
   -webkit-appearance: none !important;
   cursor: pointer !important;
-  background-color: #1a1c4a !important; 
+  background-color: color-mix(in srgb, var(--deep-purple) 35%, var(--dark-navy)) !important; 
 }
 
 .modern-form-input option,
 .soul-form select option,
 .inquiry-form select option,
 .reg-form select option {
-  background-color: #1a1c4a !important;
+  background-color: color-mix(in srgb, var(--deep-purple) 35%, var(--dark-navy)) !important;
   color: white !important;
 }
 
@@ -1659,7 +1661,7 @@ input[type="file"].modern-form-input,
 .soulful-btn,
 .modern-btn,
 .reg-form button[type="submit"] {
-  background: linear-gradient(135deg, var(--brand-purple) 0%, var(--brand-pink) 100%) !important;
+  background: linear-gradient(135deg, var(--wine) 0%, var(--brand-purple) 100%) !important;
   color: white !important;
   border: none !important;
   padding: 14px 20px !important;

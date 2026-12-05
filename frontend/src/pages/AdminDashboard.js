@@ -810,9 +810,70 @@ const AdminDashboard = () => {
   }, [themeState]);
 
   const handleColorChange = (key, value) => {
-    setThemeState(prev => ({ ...prev, [key]: value }));
+    setThemeState(prev => {
+      const updated = { ...prev, [key]: value };
+      localStorage.setItem('ruh_theme', JSON.stringify(updated));
+      return updated;
+    });
     const cssVarName = `--${key.replace(/([A-Z])/g, '-$1').toLowerCase()}`;
     document.documentElement.style.setProperty(cssVarName, value);
+  };
+
+  // Generate a complete, harmonious theme (background, cards, buttons, highlights) from a single picked color
+  const handleQuickFullTheme = (hex) => {
+    const clean = hex.replace('#', '');
+    const r = parseInt(clean.substring(0, 2), 16) / 255;
+    const g = parseInt(clean.substring(2, 4), 16) / 255;
+    const b = parseInt(clean.substring(4, 6), 16) / 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    let h = 0, s = 0;
+    const d = max - min;
+    const l = (max + min) / 2;
+    if (d !== 0) {
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+      else if (max === g) h = ((b - r) / d + 2) / 6;
+      else h = ((r - g) / d + 4) / 6;
+    }
+    const hslToHex = (hue, sat, light) => {
+      const hue2rgb = (p, q, t) => {
+        if (t < 0) t += 1;
+        if (t > 1) t -= 1;
+        if (t < 1 / 6) return p + (q - p) * 6 * t;
+        if (t < 1 / 2) return q;
+        if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+        return p;
+      };
+      let rr, gg, bb;
+      if (sat === 0) {
+        rr = gg = bb = light;
+      } else {
+        const q = light < 0.5 ? light * (1 + sat) : light + sat - light * sat;
+        const p = 2 * light - q;
+        rr = hue2rgb(p, q, hue + 1 / 3);
+        gg = hue2rgb(p, q, hue);
+        bb = hue2rgb(p, q, hue - 1 / 3);
+      }
+      const toHex = (x) => Math.round(x * 255).toString(16).padStart(2, '0');
+      return `#${toHex(rr)}${toHex(gg)}${toHex(bb)}`;
+    };
+
+    const sat = Math.max(s, 0.25);
+    const fullTheme = {
+      darkNavy: hslToHex(h, Math.min(sat, 0.55), 0.11),
+      deepPurple: hslToHex(h, Math.min(sat + 0.1, 0.65), 0.22),
+      wine: hslToHex(h, Math.min(sat + 0.15, 0.75), 0.35),
+      brandPurple: hex,
+      brandPink: hslToHex(h, Math.min(sat + 0.1, 0.8), 0.74),
+      lightPurple: hslToHex(h, Math.min(sat, 0.5), 0.85),
+      lightGray: '#F1E9E9'
+    };
+    setThemeState(fullTheme);
+    localStorage.setItem('ruh_theme', JSON.stringify(fullTheme));
+    Object.entries(fullTheme).forEach(([k, val]) => {
+      const cssVarName = `--${k.replace(/([A-Z])/g, '-$1').toLowerCase()}`;
+      document.documentElement.style.setProperty(cssVarName, val);
+    });
   };
 
   // ---- Typography real-time preview ----
@@ -1906,39 +1967,53 @@ const AdminDashboard = () => {
                 {/* 5. Live Color Customizer */}
                 <form onSubmit={handleSaveTheme}>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px', marginBottom: '30px' }}>
-                    <div className="settings-group" style={{ background: 'rgba(0,0,0,0.2)', padding: '20px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
-                      <h6 style={{ color: 'var(--brand-pink)', marginBottom: '15px', fontWeight: 'bold' }}>Core Brand Accents</h6>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <label style={{ fontSize: '0.9rem', color: '#ccc' }}>Primary Accent (Wine):</label>
-                          <input type="color" value={themeState.wine} onChange={(e) => handleColorChange('wine', e.target.value)} style={{ border: 'none', background: 'transparent', width: '50px', height: '35px', cursor: 'pointer' }} />
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <label style={{ fontSize: '0.9rem', color: '#ccc' }}>Brand Accent (Pink):</label>
-                          <input type="color" value={themeState.brandPink} onChange={(e) => handleColorChange('brandPink', e.target.value)} style={{ border: 'none', background: 'transparent', width: '50px', height: '35px', cursor: 'pointer' }} />
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <label style={{ fontSize: '0.9rem', color: '#ccc' }}>Glow Overlay (Purple):</label>
-                          <input type="color" value={themeState.brandPurple} onChange={(e) => handleColorChange('brandPurple', e.target.value)} style={{ border: 'none', background: 'transparent', width: '50px', height: '35px', cursor: 'pointer' }} />
-                        </div>
+                    <div className="settings-group" style={{ background: 'rgba(0,0,0,0.25)', padding: '20px', borderRadius: '14px', border: '1px solid rgba(228,145,201,0.2)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                        <h6 style={{ color: 'var(--brand-pink)', margin: 0, fontWeight: 'bold', fontSize: '1rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <LuPalette size={16} /> Website Colors
+                        </h6>
+                        <span style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.55)', background: 'rgba(255,255,255,0.06)', padding: '2px 8px', borderRadius: '10px' }}>Easy Mode</span>
                       </div>
-                    </div>
 
-                    <div className="settings-group" style={{ background: 'rgba(0,0,0,0.2)', padding: '20px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
-                      <h6 style={{ color: 'var(--brand-pink)', marginBottom: '15px', fontWeight: 'bold' }}>Website Base & Cards</h6>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <label style={{ fontSize: '0.9rem', color: '#ccc' }}>Base Background (Navy):</label>
-                          <input type="color" value={themeState.darkNavy} onChange={(e) => handleColorChange('darkNavy', e.target.value)} style={{ border: 'none', background: 'transparent', width: '50px', height: '35px', cursor: 'pointer' }} />
+                      {/* 1-Click Full-Site Color Generator */}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 14px', marginBottom: '16px', borderRadius: '10px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)' }}>
+                        <div>
+                          <label style={{ fontSize: '0.88rem', color: '#fff', fontWeight: 700, margin: 0, display: 'block' }}>Quick Full-Site Color:</label>
+                          <span style={{ fontSize: '0.73rem', color: '#aaa' }}>Pick 1 color to auto-update background, cards &amp; buttons together</span>
                         </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <label style={{ fontSize: '0.9rem', color: '#ccc' }}>Deep Accent (Purple):</label>
-                          <input type="color" value={themeState.deepPurple} onChange={(e) => handleColorChange('deepPurple', e.target.value)} style={{ border: 'none', background: 'transparent', width: '50px', height: '35px', cursor: 'pointer' }} />
-                        </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <label style={{ fontSize: '0.9rem', color: '#ccc' }}>Secondary Overlay (Light Purple):</label>
-                          <input type="color" value={themeState.lightPurple} onChange={(e) => handleColorChange('lightPurple', e.target.value)} style={{ border: 'none', background: 'transparent', width: '50px', height: '35px', cursor: 'pointer' }} />
-                        </div>
+                        <input
+                          type="color"
+                          value={themeState.brandPurple || '#982598'}
+                          onChange={(e) => handleQuickFullTheme(e.target.value)}
+                          title="Pick 1 color to change the entire website theme"
+                          style={{ border: 'none', background: 'transparent', width: '48px', height: '36px', cursor: 'pointer' }}
+                        />
+                      </div>
+
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                        {[
+                          { key: 'darkNavy', label: 'Website Background', desc: 'Main page, header, footer & modal background' },
+                          { key: 'deepPurple', label: 'Card & Box Background', desc: 'All cards, FAQ boxes, tables & panels' },
+                          { key: 'wine', label: 'Button Color (Main)', desc: 'Primary buttons, active tabs & scrollbar' },
+                          { key: 'brandPurple', label: 'Button & Glow Accent', desc: 'Button gradient & background glow' },
+                          { key: 'brandPink', label: 'Highlight & Border Color', desc: 'Icons, active borders, badges & links' },
+                        ].map((item) => (
+                          <div key={item.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <div>
+                              <label style={{ fontSize: '0.85rem', color: '#ddd', fontWeight: 600, margin: 0 }}>{item.label}:</label>
+                              <span style={{ display: 'block', fontSize: '0.72rem', color: '#888' }}>{item.desc}</span>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <span style={{ fontSize: '0.75rem', color: '#aaa', fontFamily: 'monospace' }}>{themeState[item.key]}</span>
+                              <input
+                                type="color"
+                                value={themeState[item.key] || '#000000'}
+                                onChange={(e) => handleColorChange(item.key, e.target.value)}
+                                style={{ border: 'none', background: 'transparent', width: '42px', height: '32px', cursor: 'pointer', borderRadius: '6px' }}
+                              />
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
 
@@ -2038,7 +2113,7 @@ const AdminDashboard = () => {
                             className="modern-form-input typo-select-box"
                             value={typographyState.fontDisplay}
                             onChange={(e) => handleTypographyChange('fontDisplay', e.target.value)}
-                            style={{ width: '100%', padding: '10px 12px', background: 'rgba(21, 23, 61, 0.9)', color: 'white', border: '1px solid rgba(228,145,201,0.3)', borderRadius: '8px', fontSize: '0.88rem' }}
+                            style={{ width: '100%', padding: '10px 12px', background: 'color-mix(in srgb, var(--deep-purple) 35%, var(--dark-navy))', color: 'white', border: '1px solid rgba(228,145,201,0.3)', borderRadius: '8px', fontSize: '0.88rem' }}
                           >
                             {FONT_DISPLAY_OPTIONS.map((f) => (
                               <option key={f.value} value={f.value}>{f.label}</option>
@@ -2054,7 +2129,7 @@ const AdminDashboard = () => {
                             className="modern-form-input typo-select-box"
                             value={typographyState.fontSubheading}
                             onChange={(e) => handleTypographyChange('fontSubheading', e.target.value)}
-                            style={{ width: '100%', padding: '10px 12px', background: 'rgba(21, 23, 61, 0.9)', color: 'white', border: '1px solid rgba(228,145,201,0.3)', borderRadius: '8px', fontSize: '0.88rem' }}
+                            style={{ width: '100%', padding: '10px 12px', background: 'color-mix(in srgb, var(--deep-purple) 35%, var(--dark-navy))', color: 'white', border: '1px solid rgba(228,145,201,0.3)', borderRadius: '8px', fontSize: '0.88rem' }}
                           >
                             {FONT_SUBHEADING_OPTIONS.map((f) => (
                               <option key={f.value} value={f.value}>{f.label}</option>
@@ -2070,7 +2145,7 @@ const AdminDashboard = () => {
                             className="modern-form-input typo-select-box"
                             value={typographyState.fontBody}
                             onChange={(e) => handleTypographyChange('fontBody', e.target.value)}
-                            style={{ width: '100%', padding: '10px 12px', background: 'rgba(21, 23, 61, 0.9)', color: 'white', border: '1px solid rgba(228,145,201,0.3)', borderRadius: '8px', fontSize: '0.88rem' }}
+                            style={{ width: '100%', padding: '10px 12px', background: 'color-mix(in srgb, var(--deep-purple) 35%, var(--dark-navy))', color: 'white', border: '1px solid rgba(228,145,201,0.3)', borderRadius: '8px', fontSize: '0.88rem' }}
                           >
                             {FONT_BODY_OPTIONS.map((f) => (
                               <option key={f.value} value={f.value}>{f.label}</option>

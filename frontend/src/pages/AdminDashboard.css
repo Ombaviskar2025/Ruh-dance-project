@@ -10,16 +10,9 @@
 
 :root {
   --nav-height: 72px;
-  --dark-navy: var(--dark-navy, #120C1F);
-  --brand-purple: var(--brand-purple, #982598);
-  --brand-pink: var(--brand-pink, #E491C9);
-  --wine: var(--wine, #722F37);
-  --deep-purple: var(--deep-purple, #4B0082);
-  --light-purple: var(--light-purple, #D8BFD8);
-  --light-gray: var(--light-gray, #F1E9E9);
-  --glass-bg: rgba(24, 15, 38, 0.78);
-  --glass-border: rgba(228, 145, 201, 0.16);
-  --sidebar-glass: rgba(18, 11, 30, 0.94);
+  --glass-bg: color-mix(in srgb, var(--deep-purple, #4B0082) 32%, var(--dark-navy, #15173D));
+  --glass-border: color-mix(in srgb, var(--brand-pink, #E491C9) 20%, transparent);
+  --sidebar-glass: color-mix(in srgb, var(--dark-navy, #15173D) 94%, transparent);
 }
 
 /* --- Global Dashboard Page --- */
@@ -518,14 +511,14 @@
 /* Dark-theme fix for <select> dropdowns inside modals */
 select.modal-form-input,
 select.modal-select {
-  background-color: #1a1c4a !important;
+  background-color: color-mix(in srgb, var(--deep-purple) 35%, var(--dark-navy)) !important;
   color: white !important;
   cursor: pointer;
 }
 
 select.modal-form-input option,
 select.modal-select option {
-  background-color: #1a1c4a;
+  background-color: color-mix(in srgb, var(--deep-purple) 35%, var(--dark-navy));
   color: white;
 }
 
@@ -945,7 +938,7 @@ input[type="file"]::file-selector-button:hover {
     padding: 20px 16px !important;
     border-right: 1px solid rgba(228, 145, 201, 0.2) !important;
     overflow-y: auto !important;
-    background: rgba(18, 11, 30, 0.98) !important;
+    background: color-mix(in srgb, var(--dark-navy) 98%, transparent) !important;
     box-shadow: 10px 0 35px rgba(0, 0, 0, 0.6) !important;
   }
 
@@ -1003,7 +996,7 @@ input[type="file"]::file-selector-button:hover {
     justify-content: flex-start !important;
     align-items: center !important;
     gap: 12px !important;
-    background: rgba(24, 15, 38, 0.9) !important;
+    background: color-mix(in srgb, var(--deep-purple) 35%, var(--dark-navy)) !important;
     padding: 12px 16px !important;
     border: 1px solid rgba(228, 145, 201, 0.16) !important;
     border-radius: 14px !important;
@@ -1430,12 +1423,12 @@ select.modal-select {
   appearance: none !important;
   -webkit-appearance: none !important;
   cursor: pointer !important;
-  background-color: #1a1c4a !important; 
+  background-color: color-mix(in srgb, var(--deep-purple) 35%, var(--dark-navy)) !important; 
 }
 
 select.modal-form-input option,
 select.modal-select option {
-  background-color: #1a1c4a !important;
+  background-color: color-mix(in srgb, var(--deep-purple) 35%, var(--dark-navy)) !important;
   color: white !important;
 }
 
@@ -1843,7 +1836,7 @@ input[type="file"]::file-selector-button:hover {
 }
 
 .typo-select-box option {
-  background-color: #120C1F !important;
+  background-color: var(--dark-navy) !important;
   color: #ffffff !important;
   padding: 8px !important;
 }

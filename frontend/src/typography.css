@@ -346,7 +346,7 @@ code {
 }
 
 pre {
-  background: rgba(21, 23, 61, 0.9);
+  background: color-mix(in srgb, var(--deep-purple) 35%, var(--dark-navy));
   padding: 1.25em 1.5em;
   border-radius: 12px;
   overflow-x: auto;
