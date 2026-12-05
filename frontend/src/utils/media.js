@@ -23,3 +23,37 @@ export const resolveMediaUrl = (url) => {
   
   return `https://ruh-dance-project.onrender.com/${normalizedPath}`;
 };
+
+export const getYouTubeId = (url) => {
+  if (!url || typeof url !== 'string') return null;
+  const regExp = /^.*(youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=|shorts\/)([^#&?]*).*/;
+  const match = url.match(regExp);
+  return match && match[2].length === 11 ? match[2] : null;
+};
+
+export const getVideoPosterUrl = (videoUrl, fallbackImageUrl = '') => {
+  if (fallbackImageUrl) {
+    return resolveMediaUrl(fallbackImageUrl);
+  }
+  const resolved = resolveMediaUrl(videoUrl);
+  if (!resolved) return '';
+
+  const ytId = getYouTubeId(resolved);
+  if (ytId) {
+    return `https://img.youtube.com/vi/${ytId}/hqdefault.jpg`;
+  }
+
+  // Cloudinary video URLs serve an instant JPEG frame when extension is .jpg
+  if (resolved.includes('res.cloudinary.com') && resolved.includes('/video/upload/')) {
+    return resolved.replace(/\.(mp4|mov|webm|mkv|avi|m4v)(\?.*)?$/i, '.jpg');
+  }
+
+  return '';
+};
+
+export const getVideoPreviewSrc = (videoUrl) => {
+  const resolved = resolveMediaUrl(videoUrl);
+  if (!resolved) return '';
+  if (getYouTubeId(resolved)) return resolved;
+  return resolved.includes('#') ? resolved : `${resolved}#t=0.5`;
+};

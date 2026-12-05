@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import axios from 'axios';
 import { LuX, LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import './Gallery.css';
-import { resolveMediaUrl } from '../utils/media';
+import { resolveMediaUrl, getVideoPosterUrl, getVideoPreviewSrc } from '../utils/media';
 
 const CATEGORY_ORDER = [
   'Dance Videos',
@@ -152,7 +152,8 @@ const Gallery = () => {
                     <div className="media-wrapper">
                       {item.type === 'video' ? (
                         <video 
-                          src={resolveMediaUrl(item.mediaUrl)} 
+                          src={getVideoPreviewSrc(item.mediaUrl)} 
+                          poster={getVideoPosterUrl(item.mediaUrl) || undefined}
                           loop 
                           muted 
                           playsInline 
