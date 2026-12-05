@@ -54,6 +54,71 @@ const SettingsSchema = new mongoose.Schema({
       lightGray: { type: String }
     },
     savedAt: { type: Date, default: Date.now }
+  },
+  purposeVision: {
+    pageTitle: { type: String, default: 'Purpose & Vision' },
+    pageSubtitle: {
+      type: String,
+      default: 'At RUH Dance Production, we believe that movement is the ultimate language of the soul. We are committed to bridging the profound heritage of classical arts with the dynamic pulse of modern expression.'
+    },
+    purposeTitle: { type: String, default: 'Our Purpose' },
+    purposeDescription: {
+      type: String,
+      default: 'Our fundamental purpose is to cultivate a secure, centralized sanctuary for the dance community where artistry meets cutting-edge technology. We exist to simplify the logistics of learning so that our students can focus entirely on their creative evolution.'
+    },
+    purposePoints: {
+      type: [
+        {
+          title: { type: String, required: true },
+          description: { type: String, required: true }
+        }
+      ],
+      default: [
+        {
+          title: 'Empowering Instructors',
+          description: 'Equipping our world-class choreographers with professional tools to seamlessly manage schedules, curate routines, and independently interact with students in real-time.'
+        },
+        {
+          title: 'Student-Centric Interface',
+          description: 'Offering a digital ecosystem where students easily explore disciplines like Kathak and Ballet, track their progress, and enroll in masterclasses effortlessly.'
+        },
+        {
+          title: 'Preserving Authenticity',
+          description: 'Upholding the sacred, rigorous traditions of classical Indian arts while rendering them highly accessible through modern full-stack web platforms and contemporary pedagogy.'
+        }
+      ]
+    },
+    visionTitle: { type: String, default: 'Our Vision' },
+    visionDescription: {
+      type: String,
+      default: 'We envision an expansive global future where geographic limitations disappear. RUH is destined to be a beacon of artistic excellence, intertwining technological innovation with the raw emotion of physical performance.'
+    },
+    visionPoints: {
+      type: [
+        {
+          title: { type: String, required: true },
+          description: { type: String, required: true }
+        }
+      ],
+      default: [
+        {
+          title: 'Global Virtual Productions',
+          description: 'Expanding our digital reach by hosting monumental virtual dance showcases, allowing dancers across the world to participate and witness our annual productions.'
+        },
+        {
+          title: 'Tech-Integrated Academy',
+          description: 'Operating a premier MERN stack architecture that guarantees enterprise-grade data security, student privacy, and lightning-fast streaming for digital tutorials.'
+        },
+        {
+          title: 'A Legacy of Excellence',
+          description: 'Cementing the "RUH" name as the gold standard in dance education—synonymous with discipline, cultural reverence, and boundless creative freedom.'
+        }
+      ]
+    },
+    quote: {
+      type: String,
+      default: '“To dance is to be out of yourself. Larger, more beautiful, more powerful.”'
+    }
   }
 }, { timestamps: true });
 

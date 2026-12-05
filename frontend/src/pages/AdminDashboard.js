@@ -15,13 +15,14 @@ import Events from './Events';
 import ClassesAdmin from '../components/ClassesAdmin';
 import FinanceAdmin from '../components/FinanceAdmin';
 import { resolveMediaUrl } from '../utils/media';
+import { DEFAULT_PURPOSE_VISION, mergePurposeVision } from '../utils/purposeVisionDefaults';
 import ReportAdmin from '../components/ReportAdmin';
 
 const DEFAULT_GALLERY_CATEGORIES = [
-  'Sangeet',
+  'Dance Videos',
   'Regular Classes',
-  'Competition Diaries',
-  'Corporate Events',
+  'Comp Diaries',
+  'Sangeet and Events',
   'Practice/Rehearsal Diaries',
 ];
 
@@ -245,6 +246,15 @@ const AdminDashboard = () => {
   const [newThemeName, setNewThemeName] = useState('');
   const [isSavingCustomTheme, setIsSavingCustomTheme] = useState(false);
   const [demoViewport, setDemoViewport] = useState('desktop');
+  const [purposeVisionState, setPurposeVisionState] = useState(() => {
+    try {
+      const cached = localStorage.getItem('ruh_purpose_vision');
+      return cached ? mergePurposeVision(JSON.parse(cached)) : mergePurposeVision();
+    } catch {
+      return mergePurposeVision();
+    }
+  });
+  const [isSavingPurposeVision, setIsSavingPurposeVision] = useState(false);
 
     // Gallery State
   const [galleryItems, setGalleryItems] = useState([]);
@@ -368,6 +378,11 @@ const AdminDashboard = () => {
         setVideoUrlInput(settingsRes.data.data.homeVideoUrl);
         if (settingsRes.data.data.theme) {
           setThemeState(prev => ({ ...prev, ...settingsRes.data.data.theme }));
+        }
+        if (settingsRes.data.data.purposeVision) {
+          const mergedPv = mergePurposeVision(settingsRes.data.data.purposeVision);
+          setPurposeVisionState(mergedPv);
+          localStorage.setItem('ruh_purpose_vision', JSON.stringify(mergedPv));
         }
         // Load saved typography settings
         if (settingsRes.data.data.typography) {
@@ -1133,6 +1148,71 @@ const AdminDashboard = () => {
     }
   };
 
+  // ---- Purpose & Vision handlers ----
+  const handlePurposeVisionPointChange = (sectionKey, index, field, value) => {
+    setPurposeVisionState(prev => ({
+      ...prev,
+      [sectionKey]: prev[sectionKey].map((item, idx) =>
+        idx === index ? { ...item, [field]: value } : item
+      )
+    }));
+  };
+
+  const handleAddPurposeVisionPoint = (sectionKey) => {
+    setPurposeVisionState(prev => ({
+      ...prev,
+      [sectionKey]: [...prev[sectionKey], { title: '', description: '' }]
+    }));
+  };
+
+  const handleRemovePurposeVisionPoint = (sectionKey, index) => {
+    setPurposeVisionState(prev => ({
+      ...prev,
+      [sectionKey]: prev[sectionKey].filter((_, idx) => idx !== index)
+    }));
+  };
+
+  const handleSavePurposeVision = async (e) => {
+    e.preventDefault();
+    setIsSavingPurposeVision(true);
+    const cleaned = mergePurposeVision({
+      ...purposeVisionState,
+      purposePoints: purposeVisionState.purposePoints.filter(p => p.title.trim() || p.description.trim()),
+      visionPoints: purposeVisionState.visionPoints.filter(p => p.title.trim() || p.description.trim())
+    });
+    try {
+      const res = await axios.post(
+        'https://ruh-dance-project.onrender.com/api/settings',
+        { purposeVision: cleaned },
+        config
+      );
+      if (res.data?.success) {
+        setPurposeVisionState(cleaned);
+        localStorage.setItem('ruh_purpose_vision', JSON.stringify(cleaned));
+        alert('Purpose & Vision updated on live website!');
+      }
+    } catch (err) {
+      setPurposeVisionState(cleaned);
+      localStorage.setItem('ruh_purpose_vision', JSON.stringify(cleaned));
+      alert('Saved locally, but server sync failed: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setIsSavingPurposeVision(false);
+    }
+  };
+
+  const handleResetPurposeVision = async () => {
+    if (!window.confirm('Reset Purpose & Vision content back to defaults?')) return;
+    const defaults = mergePurposeVision(DEFAULT_PURPOSE_VISION);
+    setPurposeVisionState(defaults);
+    localStorage.setItem('ruh_purpose_vision', JSON.stringify(defaults));
+    try {
+      await axios.post('https://ruh-dance-project.onrender.com/api/settings', { purposeVision: defaults }, config);
+      alert('Purpose & Vision reset to defaults!');
+    } catch (err) {
+      alert('Reset locally.');
+    }
+  };
+
 
   const SidebarItem = ({ Icon, label, isActive, onClick }) => (
     <div className={`nav-item ${isActive ? 'active' : ''}`} onClick={onClick}>
@@ -1176,6 +1256,7 @@ const AdminDashboard = () => {
             <SidebarItem Icon={LuCalendarCheck} label="Events" isActive={activeTab === 'Events'} onClick={() => { setActiveTab('Events'); setIsSidebarOpen(false); }} />
             <SidebarItem Icon={LuCreditCard} label="Finance" isActive={activeTab === 'Finance'} onClick={() => { setActiveTab('Finance'); setIsSidebarOpen(false); }} />
             <SidebarItem Icon={LuImage} label="Background Photos & Video" isActive={activeTab === 'Background Photos & Video'} onClick={() => { setActiveTab('Background Photos & Video'); setIsSidebarOpen(false); }} />
+            <SidebarItem Icon={LuSparkles} label="Purpose & Vision" isActive={activeTab === 'Purpose & Vision'} onClick={() => { setActiveTab('Purpose & Vision'); setIsSidebarOpen(false); }} />
             <SidebarItem Icon={LuPalette} label="Theme" isActive={activeTab === 'Theme'} onClick={() => { setActiveTab('Theme'); setIsSidebarOpen(false); }} />
           </nav>
         </aside>
@@ -2537,6 +2618,228 @@ const AdminDashboard = () => {
                   </div>
                 </form>
               </div>
+            </section>
+          </div>
+        )}
+
+        {activeTab === 'Purpose & Vision' && (
+          <div className="admin-content-main fade-in">
+            <section className="management-card-premium" style={{ width: '100%' }}>
+              <div className="section-header-flex">
+                <div className="title-stack">
+                  <h3>Purpose &amp; Vision Editor</h3>
+                  <span className="subtitle" style={{ color: 'var(--brand-pink)' }}>
+                    Edit the headings, descriptions, bullet points, and quote shown on the public Purpose &amp; Vision page.
+                  </span>
+                </div>
+              </div>
+
+              <form onSubmit={handleSavePurposeVision} style={{ marginTop: '24px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px', marginBottom: '24px' }}>
+                  <div className="settings-group" style={{ background: 'rgba(0,0,0,0.2)', padding: '20px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.06)' }}>
+                    <h6 style={{ color: 'var(--brand-pink)', marginBottom: '14px', fontWeight: 'bold' }}>Page Header &amp; Quote</h6>
+                    <FormGroup>
+                      <Label style={{ color: '#ddd', fontSize: '0.85rem' }}>Page Title</Label>
+                      <Input
+                        className="modal-form-input"
+                        required
+                        value={purposeVisionState.pageTitle}
+                        onChange={(e) => setPurposeVisionState({ ...purposeVisionState, pageTitle: e.target.value })}
+                      />
+                    </FormGroup>
+                    <FormGroup>
+                      <Label style={{ color: '#ddd', fontSize: '0.85rem' }}>Page Subtitle</Label>
+                      <Input
+                        type="textarea"
+                        rows="3"
+                        className="modal-form-input"
+                        required
+                        value={purposeVisionState.pageSubtitle}
+                        onChange={(e) => setPurposeVisionState({ ...purposeVisionState, pageSubtitle: e.target.value })}
+                      />
+                    </FormGroup>
+                    <FormGroup style={{ marginBottom: 0 }}>
+                      <Label style={{ color: '#ddd', fontSize: '0.85rem' }}>Bottom Quote</Label>
+                      <Input
+                        className="modal-form-input"
+                        value={purposeVisionState.quote}
+                        onChange={(e) => setPurposeVisionState({ ...purposeVisionState, quote: e.target.value })}
+                      />
+                    </FormGroup>
+                  </div>
+
+                  {/* Purpose Card Editor */}
+                  <div className="settings-group" style={{ background: 'rgba(0,0,0,0.2)', padding: '20px', borderRadius: '12px', border: '1px solid rgba(228,145,201,0.18)' }}>
+                    <h6 style={{ color: 'var(--brand-pink)', marginBottom: '14px', fontWeight: 'bold' }}>Our Purpose Card</h6>
+                    <FormGroup>
+                      <Label style={{ color: '#ddd', fontSize: '0.85rem' }}>Section Title</Label>
+                      <Input
+                        className="modal-form-input"
+                        required
+                        value={purposeVisionState.purposeTitle}
+                        onChange={(e) => setPurposeVisionState({ ...purposeVisionState, purposeTitle: e.target.value })}
+                      />
+                    </FormGroup>
+                    <FormGroup>
+                      <Label style={{ color: '#ddd', fontSize: '0.85rem' }}>Description</Label>
+                      <Input
+                        type="textarea"
+                        rows="3"
+                        className="modal-form-input"
+                        required
+                        value={purposeVisionState.purposeDescription}
+                        onChange={(e) => setPurposeVisionState({ ...purposeVisionState, purposeDescription: e.target.value })}
+                      />
+                    </FormGroup>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                      <Label style={{ color: '#ddd', fontSize: '0.85rem', margin: 0 }}>Purpose Key Points</Label>
+                      <button
+                        type="button"
+                        onClick={() => handleAddPurposeVisionPoint('purposePoints')}
+                        style={{
+                          padding: '4px 10px',
+                          fontSize: '0.75rem',
+                          borderRadius: '8px',
+                          background: 'rgba(228,145,201,0.14)',
+                          border: '1px solid rgba(228,145,201,0.35)',
+                          color: 'var(--brand-pink)',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px'
+                        }}
+                      >
+                        <LuPlus size={13} /> Add Point
+                      </button>
+                    </div>
+                    {purposeVisionState.purposePoints.map((pt, idx) => (
+                      <div key={`pv-purpose-${idx}`} style={{ background: 'rgba(255,255,255,0.03)', padding: '10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.08)', marginBottom: '10px' }}>
+                        <div style={{ display: 'flex', gap: '8px', marginBottom: '6px' }}>
+                          <Input
+                            className="modal-form-input"
+                            placeholder="Point Title"
+                            value={pt.title}
+                            onChange={(e) => handlePurposeVisionPointChange('purposePoints', idx, 'title', e.target.value)}
+                            style={{ marginBottom: 0 }}
+                          />
+                          {purposeVisionState.purposePoints.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemovePurposeVisionPoint('purposePoints', idx)}
+                              style={{ background: 'rgba(231,76,60,0.15)', border: '1px solid rgba(231,76,60,0.4)', color: '#ff6b6b', borderRadius: '6px', padding: '0 10px', cursor: 'pointer' }}
+                              title="Remove point"
+                            >
+                              <LuTrash2 size={14} />
+                            </button>
+                          )}
+                        </div>
+                        <Input
+                          type="textarea"
+                          rows="2"
+                          className="modal-form-input"
+                          placeholder="Point Description"
+                          value={pt.description}
+                          onChange={(e) => handlePurposeVisionPointChange('purposePoints', idx, 'description', e.target.value)}
+                          style={{ marginBottom: 0 }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Vision Card Editor */}
+                  <div className="settings-group" style={{ background: 'rgba(0,0,0,0.2)', padding: '20px', borderRadius: '12px', border: '1px solid rgba(228,145,201,0.18)' }}>
+                    <h6 style={{ color: 'var(--brand-pink)', marginBottom: '14px', fontWeight: 'bold' }}>Our Vision Card</h6>
+                    <FormGroup>
+                      <Label style={{ color: '#ddd', fontSize: '0.85rem' }}>Section Title</Label>
+                      <Input
+                        className="modal-form-input"
+                        required
+                        value={purposeVisionState.visionTitle}
+                        onChange={(e) => setPurposeVisionState({ ...purposeVisionState, visionTitle: e.target.value })}
+                      />
+                    </FormGroup>
+                    <FormGroup>
+                      <Label style={{ color: '#ddd', fontSize: '0.85rem' }}>Description</Label>
+                      <Input
+                        type="textarea"
+                        rows="3"
+                        className="modal-form-input"
+                        required
+                        value={purposeVisionState.visionDescription}
+                        onChange={(e) => setPurposeVisionState({ ...purposeVisionState, visionDescription: e.target.value })}
+                      />
+                    </FormGroup>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                      <Label style={{ color: '#ddd', fontSize: '0.85rem', margin: 0 }}>Vision Key Points</Label>
+                      <button
+                        type="button"
+                        onClick={() => handleAddPurposeVisionPoint('visionPoints')}
+                        style={{
+                          padding: '4px 10px',
+                          fontSize: '0.75rem',
+                          borderRadius: '8px',
+                          background: 'rgba(228,145,201,0.14)',
+                          border: '1px solid rgba(228,145,201,0.35)',
+                          color: 'var(--brand-pink)',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px'
+                        }}
+                      >
+                        <LuPlus size={13} /> Add Point
+                      </button>
+                    </div>
+                    {purposeVisionState.visionPoints.map((pt, idx) => (
+                      <div key={`pv-vision-${idx}`} style={{ background: 'rgba(255,255,255,0.03)', padding: '10px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.08)', marginBottom: '10px' }}>
+                        <div style={{ display: 'flex', gap: '8px', marginBottom: '6px' }}>
+                          <Input
+                            className="modal-form-input"
+                            placeholder="Point Title"
+                            value={pt.title}
+                            onChange={(e) => handlePurposeVisionPointChange('visionPoints', idx, 'title', e.target.value)}
+                            style={{ marginBottom: 0 }}
+                          />
+                          {purposeVisionState.visionPoints.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemovePurposeVisionPoint('visionPoints', idx)}
+                              style={{ background: 'rgba(231,76,60,0.15)', border: '1px solid rgba(231,76,60,0.4)', color: '#ff6b6b', borderRadius: '6px', padding: '0 10px', cursor: 'pointer' }}
+                              title="Remove point"
+                            >
+                              <LuTrash2 size={14} />
+                            </button>
+                          )}
+                        </div>
+                        <Input
+                          type="textarea"
+                          rows="2"
+                          className="modal-form-input"
+                          placeholder="Point Description"
+                          value={pt.description}
+                          onChange={(e) => handlePurposeVisionPointChange('visionPoints', idx, 'description', e.target.value)}
+                          style={{ marginBottom: 0 }}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap' }}>
+                  <button type="submit" className="save-btn-premium" style={{ flex: 2, minWidth: '220px' }} disabled={isSavingPurposeVision}>
+                    <LuSave size={15} style={{ marginRight: '6px' }} />
+                    {isSavingPurposeVision ? 'Saving Purpose & Vision...' : 'Save Purpose & Vision'}
+                  </button>
+                  <button
+                    type="button"
+                    className="save-btn-premium"
+                    style={{ flex: 1, minWidth: '160px', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.1)', color: 'white' }}
+                    onClick={handleResetPurposeVision}
+                  >
+                    <LuRotateCcw size={15} style={{ marginRight: '6px' }} /> Reset to Default
+                  </button>
+                </div>
+              </form>
             </section>
           </div>
         )}

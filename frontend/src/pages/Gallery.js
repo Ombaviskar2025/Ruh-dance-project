@@ -5,12 +5,18 @@ import './Gallery.css';
 import { resolveMediaUrl } from '../utils/media';
 
 const CATEGORY_ORDER = [
-  'Sangeet',
+  'Dance Videos',
   'Regular Classes',
-  'Competition Diaries',
-  'Corporate Events',
+  'Comp Diaries',
+  'Sangeet and Events',
   'Practice/Rehearsal Diaries',
 ];
+
+const CATEGORY_ALIASES = {
+  'Competition Diaries': 'Comp Diaries',
+  'Sangeet': 'Sangeet and Events',
+  'Corporate Events': 'Sangeet and Events',
+};
 
 const Gallery = () => {
   const [galleryItems, setGalleryItems] = useState([]);
@@ -36,7 +42,8 @@ const Gallery = () => {
   const groupedSections = useMemo(() => {
     const groups = new Map();
     galleryItems.forEach((item) => {
-      const cat = (item.category && item.category.trim()) || 'Uncategorized';
+      const rawCat = (item.category && item.category.trim()) || 'Uncategorized';
+      const cat = CATEGORY_ALIASES[rawCat] || rawCat;
       if (!groups.has(cat)) {
         groups.set(cat, []);
       }

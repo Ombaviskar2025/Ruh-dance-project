@@ -103,6 +103,22 @@ exports.updateSettings = async (req, res) => {
       }
     }
 
+    if (req.body.purposeVision !== undefined) {
+      let pvObj = req.body.purposeVision;
+      if (typeof pvObj === 'string') {
+        try {
+          pvObj = JSON.parse(pvObj);
+        } catch (e) {
+          console.error('Purpose & Vision JSON parsing failed', e);
+        }
+      }
+      if (pvObj && typeof pvObj === 'object') {
+        const currentPv = settings.purposeVision ? settings.purposeVision.toObject() : {};
+        settings.purposeVision = { ...currentPv, ...pvObj };
+        settings.markModified('purposeVision');
+      }
+    }
+
     await settings.save();
     res.status(200).json({ success: true, data: settings });
   } catch (err) {
