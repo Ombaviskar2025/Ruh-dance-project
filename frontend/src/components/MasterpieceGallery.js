@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
 import { LuPlay, LuX, LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import { resolveMediaUrl, getYouTubeId, getVideoPosterUrl } from '../utils/media';
@@ -10,6 +10,12 @@ const MasterpieceGallery = () => {
   const [selectedIndex, setSelectedIndex] = useState(null);
   const [loadedVideos, setLoadedVideos] = useState({});
   const [failedVideos, setFailedVideos] = useState({});
+  const [isHovered, setIsHovered] = useState(false);
+
+  const ringRef = useRef(null);
+  const rotationRef = useRef(0);
+  const transitionTimeoutRef = useRef(null);
+  const dragStateRef = useRef({ active: false, startX: 0, startRot: 0, moved: false });
 
   // Fallback images in case the database is empty or API fails
   const fallbackItems = [
@@ -75,7 +81,84 @@ const MasterpieceGallery = () => {
     };
   }, [selectedIndex, closeLightbox, showPrev, showNext]);
 
+  // Smooth auto-rotation via requestAnimationFrame (pauses on hover, drag, or open modal)
+  useEffect(() => {
+    let rafId;
+    let lastTime = performance.now();
+    const degPerMs = 360 / 40000; // Matches 40s per full revolution
+
+    const tick = (now) => {
+      const dt = now - lastTime;
+      lastTime = now;
+
+      if (
+        ringRef.current &&
+        selectedIndex === null &&
+        !isHovered &&
+        !dragStateRef.current.active &&
+        !transitionTimeoutRef.current
+      ) {
+        rotationRef.current = (rotationRef.current + dt * degPerMs) % 360000;
+        ringRef.current.style.transform = `rotateY(${rotationRef.current}deg)`;
+      }
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [selectedIndex, isHovered]);
+
+  useEffect(() => {
+    return () => {
+      if (transitionTimeoutRef.current) clearTimeout(transitionTimeoutRef.current);
+    };
+  }, []);
+
+  const rotateRingByStep = (direction) => {
+    if (!ringRef.current || displayItems.length === 0) return;
+    const step = 360 / displayItems.length;
+    rotationRef.current += direction * step;
+
+    if (transitionTimeoutRef.current) clearTimeout(transitionTimeoutRef.current);
+    ringRef.current.style.transition = 'transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1)';
+    ringRef.current.style.transform = `rotateY(${rotationRef.current}deg)`;
+
+    transitionTimeoutRef.current = setTimeout(() => {
+      if (ringRef.current) {
+        ringRef.current.style.transition = '';
+      }
+      transitionTimeoutRef.current = null;
+    }, 620);
+  };
+
+  const handlePointerDown = (e) => {
+    if (e.target.closest('.ring-nav-btn')) return;
+    dragStateRef.current = {
+      active: true,
+      startX: e.clientX,
+      startRot: rotationRef.current,
+      moved: false,
+    };
+  };
+
+  const handlePointerMove = (e) => {
+    if (!dragStateRef.current.active || !ringRef.current) return;
+    const dx = e.clientX - dragStateRef.current.startX;
+    if (Math.abs(dx) > 5) dragStateRef.current.moved = true;
+    rotationRef.current = dragStateRef.current.startRot + dx * 0.35;
+    ringRef.current.style.transform = `rotateY(${rotationRef.current}deg)`;
+  };
+
+  const handlePointerUp = () => {
+    dragStateRef.current.active = false;
+  };
+
   const handleCardClick = (index) => {
+    if (dragStateRef.current.moved) {
+      dragStateRef.current.moved = false;
+      return;
+    }
     setSelectedIndex(index);
   };
 
@@ -97,8 +180,46 @@ const MasterpieceGallery = () => {
       <div className="masterpiece-section">
         <h2 className="masterpiece-title">Signature Performances</h2>
         
-        <div className="gallery-viewport">
-          <div className={`gallery-ring ${selectedItem ? 'is-paused' : ''}`}>
+        <div
+          className="gallery-viewport"
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => {
+            setIsHovered(false);
+            handlePointerUp();
+          }}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+        >
+          {displayItems.length > 1 && (
+            <>
+              <button
+                type="button"
+                className="ring-nav-btn ring-nav-prev"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  rotateRingByStep(1);
+                }}
+                aria-label="Rotate gallery left"
+              >
+                <LuChevronLeft size={24} />
+              </button>
+              <button
+                type="button"
+                className="ring-nav-btn ring-nav-next"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  rotateRingByStep(-1);
+                }}
+                aria-label="Rotate gallery right"
+              >
+                <LuChevronRight size={24} />
+              </button>
+            </>
+          )}
+
+          <div ref={ringRef} className={`gallery-ring ${selectedItem ? 'is-paused' : ''}`}>
             {displayItems.map((sig, index) => {
               const cardKey = sig._id || index;
               const ytId = sig.videoUrl ? getYouTubeId(sig.videoUrl) : null;
