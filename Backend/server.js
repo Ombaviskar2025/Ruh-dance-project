@@ -30,34 +30,45 @@ const path = require('path');
 // 4. Middleware
 
 const allowedOrigins = [
-  "https://ruhdance.netlify.app",
-  "https://frontend-mu-flax-66.vercel.app",
-  "https://ruh-dance-project.vercel.app",
+  "https://ruhdanceproductions.com",
+  "https://www.ruhdanceproductions.com",
   "https://ruhdance.vercel.app",
+  "https://ruh-dance-project.vercel.app",
+  "https://frontend-mu-flax-66.vercel.app",
+  "https://ruhdance.netlify.app",
   "http://localhost:3000"
 ];
 
-// Explicitly handle OPTIONS preflight for every route and dynamic CORS
-app.use((req, res, next) => {
-  const origin = req.headers.origin;
-  
-  // Allow if it's explicitly in the list OR if it's any vercel.app domain
-  if (allowedOrigins.includes(origin) || (origin && origin.includes('vercel.app'))) {
-    res.header("Access-Control-Allow-Origin", origin);
-  } else {
-    // Fallback
-    res.header("Access-Control-Allow-Origin", "https://ruhdance.netlify.app");
-  }
+if (process.env.CORS_ORIGIN) {
+  process.env.CORS_ORIGIN.split(',')
+    .map(origin => origin.trim())
+    .filter(Boolean)
+    .forEach(origin => {
+      if (!allowedOrigins.includes(origin)) {
+        allowedOrigins.push(origin);
+      }
+    });
+}
 
-  res.header("Access-Control-Allow-Credentials", "true");
-  res.header("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,PATCH,OPTIONS");
-  res.header("Access-Control-Allow-Headers", "Content-Type, Authorization");
-  
-  if (req.method === "OPTIONS") {
-    return res.status(200).end();
-  }
-  next();
-});
+const corsOptions = {
+  origin: (origin, callback) => {
+    // Allow requests with no Origin header (e.g. server-to-server, curl, health checks)
+    if (!origin) {
+      return callback(null, true);
+    }
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+  optionsSuccessStatus: 200
+};
+
+// Apply CORS before all routes so both normal responses and error responses include CORS headers
+app.use(cors(corsOptions));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
