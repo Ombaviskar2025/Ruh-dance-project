@@ -15,4 +15,6 @@ const UserSchema = new mongoose.Schema({
   isApproved: { type: Boolean, default: false }, // Instructors start as unapproved
 });
 
+UserSchema.index({ email: 1, role: 1 });
+
 module.exports = mongoose.model('User', UserSchema);

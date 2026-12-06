@@ -61,7 +61,12 @@ const saveMedia = async (buffer, originalname, mimetype) => {
       const resourceType = resolvedMime.startsWith('video/') ? 'video' : 'image';
       const cloudUrl = await new Promise((resolve, reject) => {
         const uploadStream = cloudinary.uploader.upload_stream(
-          { folder: 'ruh-dance', resource_type: resourceType },
+          {
+            folder: 'ruh-dance',
+            resource_type: resourceType,
+            chunk_size: 6000000,
+            timeout: 60000,
+          },
           (error, result) => {
             if (error) return reject(error);
             resolve(result.secure_url);
@@ -81,7 +86,10 @@ const saveMedia = async (buffer, originalname, mimetype) => {
   // 2. Persistent Fallback: Save to MongoDB GridFS so files survive ephemeral server restarts
   if (mongoose.connection.readyState === 1 && mongoose.connection.db) {
     try {
-      const bucket = new GridFSBucket(mongoose.connection.db, { bucketName: 'uploads' });
+      const bucket = new GridFSBucket(mongoose.connection.db, {
+        bucketName: 'uploads',
+        chunkSizeBytes: 1024 * 1024,
+      });
       const contentType = resolvedMime || (ext === '.mp4' ? 'video/mp4' : 'application/octet-stream');
       const fileId = await new Promise((resolve, reject) => {
         const uploadStream = bucket.openUploadStream(filename, {

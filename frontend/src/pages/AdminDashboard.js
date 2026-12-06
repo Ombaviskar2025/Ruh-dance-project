@@ -228,6 +228,9 @@ const AdminDashboard = () => {
   const [videoUrlInput, setVideoUrlInput] = useState('');
   const [newVideoFile, setNewVideoFile] = useState(null);
   const [isUpdatingSettings, setIsUpdatingSettings] = useState(false);
+  const [videoUploadProgress, setVideoUploadProgress] = useState(0);
+  const [isSavingSignature, setIsSavingSignature] = useState(false);
+  const [signatureUploadProgress, setSignatureUploadProgress] = useState(0);
   const [themeState, setThemeState] = useState({
     wine: '#722F37',
     brandPurple: '#982598',
@@ -346,36 +349,57 @@ const AdminDashboard = () => {
   };
 
   const fetchData = useCallback(async () => {
-    try {
-      const instRes = await axios.get('https://ruh-dance-project.onrender.com/api/auth/instructors', config);
+    const [
+      instResult,
+      studentResult,
+      prodResult,
+      styleResult,
+      guruResult,
+      settingsResult,
+      galleryResult,
+      signatureResult,
+    ] = await Promise.allSettled([
+      axios.get('https://ruh-dance-project.onrender.com/api/auth/instructors', config),
+      axios.get('https://ruh-dance-project.onrender.com/api/auth/students', config),
+      axios.get('https://ruh-dance-project.onrender.com/api/productions'),
+      axios.get('https://ruh-dance-project.onrender.com/api/styles'),
+      axios.get('https://ruh-dance-project.onrender.com/api/gurus'),
+      axios.get('https://ruh-dance-project.onrender.com/api/settings'),
+      axios.get('https://ruh-dance-project.onrender.com/api/gallery'),
+      axios.get('https://ruh-dance-project.onrender.com/api/signatures'),
+    ]);
+
+    if (instResult.status === 'fulfilled') {
+      const instRes = instResult.value;
       setInstructors(instRes.data.instructors || instRes.data || []);
-    } catch (err) {}
+    }
 
-    try {
-      const studentRes = await axios.get('https://ruh-dance-project.onrender.com/api/auth/students', config);
+    if (studentResult.status === 'fulfilled') {
+      const studentRes = studentResult.value;
       setStudents(studentRes.data.students || studentRes.data || []);
-    } catch (err) {}
+    }
 
-    try {
-      const prodRes = await axios.get('https://ruh-dance-project.onrender.com/api/productions');
+    if (prodResult.status === 'fulfilled') {
+      const prodRes = prodResult.value;
       setProductions(prodRes.data.productions || prodRes.data.data || (Array.isArray(prodRes.data) ? prodRes.data : []));
-    } catch (err) {}
+    }
 
-    try {
-      const styleRes = await axios.get('https://ruh-dance-project.onrender.com/api/styles');
-      setStyles(styleRes.data.data || []);
-    } catch (err) {}
+    if (styleResult.status === 'fulfilled') {
+      setStyles(styleResult.value.data.data || []);
+    }
 
-    try {
-      const guruRes = await axios.get('https://ruh-dance-project.onrender.com/api/gurus');
-      setGurus(guruRes.data.data || []);
-    } catch (err) {}
+    if (guruResult.status === 'fulfilled') {
+      setGurus(guruResult.value.data.data || []);
+    }
 
-    try {
-      const settingsRes = await axios.get('https://ruh-dance-project.onrender.com/api/settings');
+    if (settingsResult.status === 'fulfilled') {
+      const settingsRes = settingsResult.value;
       if (settingsRes.data.success) {
         setSettings(settingsRes.data.data);
         setVideoUrlInput(settingsRes.data.data.homeVideoUrl);
+        if (settingsRes.data.data.homeVideoUrl) {
+          localStorage.setItem('ruh_home_video_url', settingsRes.data.data.homeVideoUrl);
+        }
         if (settingsRes.data.data.theme) {
           setThemeState(prev => ({ ...prev, ...settingsRes.data.data.theme }));
         }
@@ -450,17 +474,15 @@ const AdminDashboard = () => {
           localStorage.setItem('ruh_previous_theme', JSON.stringify(loadedPrev));
         }
       }
-    } catch (err) {}
+    }
 
-    try {
-      const galleryRes = await axios.get('https://ruh-dance-project.onrender.com/api/gallery');
-      setGalleryItems(galleryRes.data.data || []);
-    } catch (err) {}
+    if (galleryResult.status === 'fulfilled') {
+      setGalleryItems(galleryResult.value.data.data || []);
+    }
 
-    try {
-      const signatureRes = await axios.get('https://ruh-dance-project.onrender.com/api/signatures');
-      setSignatures(signatureRes.data.data || []);
-    } catch (err) {}
+    if (signatureResult.status === 'fulfilled') {
+      setSignatures(signatureResult.value.data.data || []);
+    }
   }, [config]);
 
   useEffect(() => {
@@ -775,6 +797,7 @@ const AdminDashboard = () => {
   const handleUpdateSettings = async (e) => {
     e.preventDefault();
     setIsUpdatingSettings(true);
+    setVideoUploadProgress(0);
     const formData = new FormData();
     if (newVideoFile) {
       formData.append('homeVideoUrl', newVideoFile);
@@ -786,11 +809,20 @@ const AdminDashboard = () => {
       const res = await axios.post('https://ruh-dance-project.onrender.com/api/settings', formData, {
         headers: { 
           ...config.headers 
+        },
+        onUploadProgress: (progressEvent) => {
+          if (progressEvent.total) {
+            const pct = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+            setVideoUploadProgress(pct);
+          }
         }
       });
       if (res.data.success) {
         alert("Settings updated successfully!");
         setSettings(res.data.data);
+        if (res.data.data.homeVideoUrl) {
+          localStorage.setItem('ruh_home_video_url', res.data.data.homeVideoUrl);
+        }
         setNewVideoFile(null);
         fetchData();
       }
@@ -798,6 +830,7 @@ const AdminDashboard = () => {
       alert("Failed to update settings");
     } finally {
       setIsUpdatingSettings(false);
+      setVideoUploadProgress(0);
     }
   };
 
@@ -1175,11 +1208,21 @@ const AdminDashboard = () => {
       formData.append('videoUrl', signatureFormData.videoUrl);
     }
 
+    setIsSavingSignature(true);
+    setSignatureUploadProgress(0);
+    const uploadConfig = {
+      headers: { ...config.headers },
+      onUploadProgress: (progressEvent) => {
+        if (progressEvent.total) {
+          const pct = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+          setSignatureUploadProgress(pct);
+        }
+      }
+    };
+
     try {
       if (editingSignature) {
-        await axios.put(`https://ruh-dance-project.onrender.com/api/signatures/${editingSignature._id}`, formData, {
-          headers: { ...config.headers }
-        });
+        await axios.put(`https://ruh-dance-project.onrender.com/api/signatures/${editingSignature._id}`, formData, uploadConfig);
         alert('Performance Updated!');
       } else {
         const hasImage = newSignatureImageFile || signatureFormData.imageUrl;
@@ -1187,9 +1230,7 @@ const AdminDashboard = () => {
         if (!hasImage && !hasVideo) {
           return alert('Please upload at least an image or a video (file or URL) for the new performance.');
         }
-        await axios.post('https://ruh-dance-project.onrender.com/api/signatures', formData, {
-          headers: { ...config.headers }
-        });
+        await axios.post('https://ruh-dance-project.onrender.com/api/signatures', formData, uploadConfig);
         alert('Performance Added!');
       }
       setShowSignatureModal(false);
@@ -1197,6 +1238,9 @@ const AdminDashboard = () => {
     } catch (err) {
       console.error(err);
       alert(err.response?.data?.message || 'Failed to save performance');
+    } finally {
+      setIsSavingSignature(false);
+      setSignatureUploadProgress(0);
     }
   };
 
@@ -1708,7 +1752,11 @@ const AdminDashboard = () => {
                       </div>
                     )}
                     <button type="submit" className="save-btn-premium" disabled={isUpdatingSettings}>
-                      {isUpdatingSettings ? 'Updating...' : 'Save Background Video'}
+                      {isUpdatingSettings
+                        ? (videoUploadProgress > 0 && videoUploadProgress < 100
+                            ? `Uploading... ${videoUploadProgress}%`
+                            : 'Processing & Saving...')
+                        : 'Save Background Video'}
                     </button>
                   </form>
                 </div>
@@ -3138,8 +3186,14 @@ const AdminDashboard = () => {
             </div>
           </ModalBody>
           <ModalFooter>
-            <Button color="primary" type="submit" className="modal-btn">Save</Button>
-            <Button color="secondary" onClick={() => setShowSignatureModal(false)} className="modal-btn-cancel">Cancel</Button>
+            <Button color="primary" type="submit" className="modal-btn" disabled={isSavingSignature}>
+              {isSavingSignature
+                ? (signatureUploadProgress > 0 && signatureUploadProgress < 100
+                    ? `Uploading... ${signatureUploadProgress}%`
+                    : 'Processing...')
+                : 'Save'}
+            </Button>
+            <Button color="secondary" onClick={() => setShowSignatureModal(false)} className="modal-btn-cancel" disabled={isSavingSignature}>Cancel</Button>
           </ModalFooter>
         </Form>
       </Modal>

@@ -7,10 +7,13 @@ const AdminLogin = () => {
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [showPassword, setShowPassword] = useState(false);
+    const [isLoggingIn, setIsLoggingIn] = useState(false);
     const navigate = useNavigate();
 
     const handleLogin = async (e) => {
         e.preventDefault();
+        if (isLoggingIn) return;
+        setIsLoggingIn(true);
         try {
             // Using your existing admin login endpoint
             const res = await axios.post('https://ruh-dance-project.onrender.com/api/auth/login/admin', { email, password });
@@ -19,11 +22,12 @@ const AdminLogin = () => {
             localStorage.setItem('role', 'admin');
             localStorage.setItem('user', JSON.stringify(res.data.user));
 
-            alert("Admin Access Granted");
+            window.dispatchEvent(new Event('ruh-auth-changed'));
             navigate('/admin-dashboard');
-            window.location.reload(); 
         } catch (err) {
             alert(err.response?.data?.message || "Invalid Admin Credentials");
+        } finally {
+            setIsLoggingIn(false);
         }
     };
 
@@ -50,8 +54,8 @@ const AdminLogin = () => {
                     {showPassword ? <LuEyeOff size={20} /> : <LuEye size={20} />}
                   </span>
                 </div>
-                <button type="submit" className="modern-btn" style={{ width: '100%', padding: '15px', cursor: 'pointer', fontWeight: 'bold' }}>
-                    LOGIN TO CONTROL PANEL
+                <button type="submit" className="modern-btn" disabled={isLoggingIn} style={{ width: '100%', padding: '15px', cursor: isLoggingIn ? 'wait' : 'pointer', fontWeight: 'bold' }}>
+                    {isLoggingIn ? 'LOGGING IN...' : 'LOGIN TO CONTROL PANEL'}
                 </button>
             </form>
         </div>

@@ -16,7 +16,7 @@ exports.login = async (req, res) => {
     const user = await User.findOne({ 
       email: String(email).toLowerCase().trim(), 
       role: String(role).toLowerCase() 
-    }); 
+    }).lean(); 
 
     if (!user) {
       return res.status(401).json({ message: `Invalid Credentials: No ${role} account found.` });

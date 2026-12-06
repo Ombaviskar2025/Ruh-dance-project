@@ -22,15 +22,27 @@ exports.createSignature = async (req, res) => {
 
         const signatureData = { ...req.body };
 
-        // Handle files from multer (memory storage — upload to Cloudinary)
+        // Handle files from multer (memory storage — upload image & video in parallel)
         if (req.files) {
+            const uploads = [];
             if (req.files.image && req.files.image[0]) {
                 const f = req.files.image[0];
-                signatureData.image = await upload.saveMedia(f.buffer, f.originalname, f.mimetype);
+                uploads.push(
+                    upload.saveMedia(f.buffer, f.originalname, f.mimetype).then((url) => {
+                        signatureData.image = url;
+                    })
+                );
             }
             if (req.files.videoUrl && req.files.videoUrl[0]) {
                 const f = req.files.videoUrl[0];
-                signatureData.videoUrl = await upload.saveMedia(f.buffer, f.originalname, f.mimetype);
+                uploads.push(
+                    upload.saveMedia(f.buffer, f.originalname, f.mimetype).then((url) => {
+                        signatureData.videoUrl = url;
+                    })
+                );
+            }
+            if (uploads.length > 0) {
+                await Promise.all(uploads);
             }
         }
 
@@ -64,13 +76,25 @@ exports.updateSignature = async (req, res) => {
         const updatedData = { ...req.body };
 
         if (req.files) {
+            const uploads = [];
             if (req.files.image && req.files.image[0]) {
                 const f = req.files.image[0];
-                updatedData.image = await upload.saveMedia(f.buffer, f.originalname, f.mimetype);
+                uploads.push(
+                    upload.saveMedia(f.buffer, f.originalname, f.mimetype).then((url) => {
+                        updatedData.image = url;
+                    })
+                );
             }
             if (req.files.videoUrl && req.files.videoUrl[0]) {
                 const f = req.files.videoUrl[0];
-                updatedData.videoUrl = await upload.saveMedia(f.buffer, f.originalname, f.mimetype);
+                uploads.push(
+                    upload.saveMedia(f.buffer, f.originalname, f.mimetype).then((url) => {
+                        updatedData.videoUrl = url;
+                    })
+                );
+            }
+            if (uploads.length > 0) {
+                await Promise.all(uploads);
             }
         }
 

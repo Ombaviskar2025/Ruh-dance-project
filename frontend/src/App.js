@@ -86,6 +86,9 @@ function App() {
             applyTypographyVars(res.data.data.typography);
             localStorage.setItem('ruh_typography', JSON.stringify(res.data.data.typography));
           }
+          if (res.data.data.homeVideoUrl) {
+            localStorage.setItem('ruh_home_video_url', res.data.data.homeVideoUrl);
+          }
         }
       } catch (err) {
         console.error("Failed to load website theme settings", err);
@@ -95,13 +98,20 @@ function App() {
   }, []);
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    const storedUser = localStorage.getItem('user'); // Get user info stored during login
-    if (token && storedUser) {
-      setIsLoggedIn(true);
-      setUser(JSON.parse(storedUser));
-    }
-
+    const syncAuthFromStorage = () => {
+      const token = localStorage.getItem('token');
+      const storedUser = localStorage.getItem('user');
+      if (token && storedUser) {
+        setIsLoggedIn(true);
+        try { setUser(JSON.parse(storedUser)); } catch (e) { setUser(null); }
+      } else {
+        setIsLoggedIn(false);
+        setUser(null);
+      }
+    };
+    syncAuthFromStorage();
+    window.addEventListener('ruh-auth-changed', syncAuthFromStorage);
+    return () => window.removeEventListener('ruh-auth-changed', syncAuthFromStorage);
   }, []);
   const handleLoginSuccess = (userData) => {
     setIsLoggedIn(true);

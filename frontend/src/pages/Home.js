@@ -36,9 +36,11 @@ const Home = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
   
-  // Default fallback video URL
+  // Default fallback video URL (use cached URL immediately if available)
   const defaultVideoUrl = 'https://cdn.pixabay.com/video/2021/08/11/84687-587889617_tiny.mp4';
-  const [homeVideoUrl, setHomeVideoUrl] = useState(defaultVideoUrl);
+  const [homeVideoUrl, setHomeVideoUrl] = useState(
+    () => localStorage.getItem('ruh_home_video_url') || defaultVideoUrl
+  );
   const [videoOrientation, setVideoOrientation] = useState('horizontal');
 
   const handleLoadedMetadata = (e) => {
@@ -99,6 +101,7 @@ const Home = () => {
         const res = await axios.get(`${API_BASE}/api/settings`);
         if (res.data.success && res.data.data.homeVideoUrl) {
           setHomeVideoUrl(res.data.data.homeVideoUrl);
+          localStorage.setItem('ruh_home_video_url', res.data.data.homeVideoUrl);
         }
       } catch (err) {
         console.log('Using default video URL');

@@ -8,6 +8,7 @@ import './LoginModal.css';
 const LoginModal = ({ isOpen, onClose, onLoginSuccess }) => {
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [role, setRole] = useState('student');
   const navigate = useNavigate();
   
@@ -51,6 +52,8 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess }) => {
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    if (isLoggingIn) return;
+    setIsLoggingIn(true);
     try {
       const API_BASE = process.env.NODE_ENV === 'development' ? 'http://localhost:5000' : 'https://ruh-dance-project.onrender.com';
       const res = await axios.post(`${API_BASE}/api/auth/login/${role}`, loginData);
@@ -61,9 +64,10 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess }) => {
       localStorage.setItem('user', JSON.stringify(res.data.user));
       
       onLoginSuccess(res.data.user);
+      window.dispatchEvent(new Event('ruh-auth-changed'));
       onClose();
       
-      // Navigate to the specific dashboard based on role
+      // Navigate to the specific dashboard based on role without full page reload
       if (res.data.user.role === 'admin') {
         navigate('/admin-dashboard');
       } else if (res.data.user.role === 'instructor') {
@@ -71,12 +75,10 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess }) => {
       } else {
         navigate('/dashboard');
       }
-
-      // Refresh to update the Navbar with the "Admin" or "Logout" links
-      window.location.reload();
-
     } catch (err) {
       alert(err.response?.data?.message || "Invalid Credentials");
+    } finally {
+      setIsLoggingIn(false);
     }
   };
 
@@ -182,7 +184,9 @@ const LoginModal = ({ isOpen, onClose, onLoginSuccess }) => {
               </span>
             </div>
             
-            <button type="submit" className="submit-btn">LOGIN</button>
+            <button type="submit" className="submit-btn" disabled={isLoggingIn}>
+              {isLoggingIn ? 'LOGGING IN...' : 'LOGIN'}
+            </button>
             
             {role !== 'admin' && (
               <p className="forgot-password-link" onClick={handleForgotPassword} style={{cursor: 'pointer', color: 'var(--brand-pink)', marginTop: '10px', textAlign: 'center'}}>
