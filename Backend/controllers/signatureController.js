@@ -26,11 +26,11 @@ exports.createSignature = async (req, res) => {
         if (req.files) {
             if (req.files.image && req.files.image[0]) {
                 const f = req.files.image[0];
-                signatureData.image = await upload.uploadToCloudinary(f.buffer, f.mimetype);
+                signatureData.image = await upload.saveMedia(f.buffer, f.originalname, f.mimetype);
             }
             if (req.files.videoUrl && req.files.videoUrl[0]) {
                 const f = req.files.videoUrl[0];
-                signatureData.videoUrl = await upload.uploadToCloudinary(f.buffer, f.mimetype);
+                signatureData.videoUrl = await upload.saveMedia(f.buffer, f.originalname, f.mimetype);
             }
         }
 
@@ -66,11 +66,11 @@ exports.updateSignature = async (req, res) => {
         if (req.files) {
             if (req.files.image && req.files.image[0]) {
                 const f = req.files.image[0];
-                updatedData.image = await upload.uploadToCloudinary(f.buffer, f.mimetype);
+                updatedData.image = await upload.saveMedia(f.buffer, f.originalname, f.mimetype);
             }
             if (req.files.videoUrl && req.files.videoUrl[0]) {
                 const f = req.files.videoUrl[0];
-                updatedData.videoUrl = await upload.uploadToCloudinary(f.buffer, f.mimetype);
+                updatedData.videoUrl = await upload.saveMedia(f.buffer, f.originalname, f.mimetype);
             }
         }
 

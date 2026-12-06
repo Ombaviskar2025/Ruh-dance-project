@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { LuPlay, LuX, LuChevronLeft, LuChevronRight } from 'react-icons/lu';
-import { resolveMediaUrl, getYouTubeId, getVideoPosterUrl, getVideoPreviewSrc } from '../utils/media';
+import { resolveMediaUrl, getYouTubeId, getVideoPosterUrl } from '../utils/media';
 import './MasterpieceGallery.css';
 
 const MasterpieceGallery = () => {
@@ -9,6 +9,7 @@ const MasterpieceGallery = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedIndex, setSelectedIndex] = useState(null);
   const [loadedVideos, setLoadedVideos] = useState({});
+  const [failedVideos, setFailedVideos] = useState({});
 
   // Fallback images in case the database is empty or API fails
   const fallbackItems = [
@@ -80,6 +81,12 @@ const MasterpieceGallery = () => {
 
   const handleVideoLoaded = (key) => {
     setLoadedVideos((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
+    setFailedVideos((prev) => (prev[key] ? { ...prev, [key]: false } : prev));
+  };
+
+  const handleVideoError = (key) => {
+    setLoadedVideos((prev) => (prev[key] ? { ...prev, [key]: false } : prev));
+    setFailedVideos((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
   };
 
   return (
@@ -97,6 +104,7 @@ const MasterpieceGallery = () => {
               const ytId = sig.videoUrl ? getYouTubeId(sig.videoUrl) : null;
               const posterUrl = sig.videoUrl ? getVideoPosterUrl(sig.videoUrl, sig.image) : resolveMediaUrl(sig.image);
               const isVideoReady = !!loadedVideos[cardKey];
+              const isVideoFailed = !!failedVideos[cardKey];
 
               return (
                 <div 
@@ -122,17 +130,19 @@ const MasterpieceGallery = () => {
                           </div>
                         )}
 
-                        {!ytId && (
+                        {!ytId && !isVideoFailed && (
                           <video 
-                            src={getVideoPreviewSrc(sig.videoUrl)}
+                            src={resolveMediaUrl(sig.videoUrl)}
                             poster={posterUrl || undefined}
                             autoPlay 
                             loop 
                             muted 
                             playsInline
-                            preload="metadata"
+                            preload="auto"
                             onLoadedData={() => handleVideoLoaded(cardKey)}
                             onCanPlay={() => handleVideoLoaded(cardKey)}
+                            onPlaying={() => handleVideoLoaded(cardKey)}
+                            onError={() => handleVideoError(cardKey)}
                             className={`card-video-layer ${isVideoReady ? 'is-ready' : ''}`}
                           />
                         )}

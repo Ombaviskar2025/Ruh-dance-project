@@ -22,7 +22,7 @@ exports.updateSettings = async (req, res) => {
 
     if (req.file) {
       // Upload video/image to Cloudinary
-      settings.homeVideoUrl = await upload.uploadToCloudinary(req.file.buffer, req.file.mimetype);
+      settings.homeVideoUrl = await upload.saveMedia(req.file.buffer, req.file.originalname, req.file.mimetype);
     } else if (req.body.homeVideoUrl) {
       settings.homeVideoUrl = req.body.homeVideoUrl;
     }

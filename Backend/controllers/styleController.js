@@ -18,7 +18,7 @@ exports.createStyle = async (req, res) => {
     try {
         let imageUrl = req.body.imageUrl || req.body.image || '';
         if (req.file) {
-            imageUrl = await upload.uploadToCloudinary(req.file.buffer, req.file.mimetype);
+            imageUrl = await upload.saveMedia(req.file.buffer, req.file.originalname, req.file.mimetype);
         }
         const styleData = { ...req.body, image: imageUrl };
         const style = await Style.create(styleData);
@@ -34,7 +34,7 @@ exports.updateStyle = async (req, res) => {
     try {
         const updatedData = { ...req.body };
         if (req.file) {
-            updatedData.image = await upload.uploadToCloudinary(req.file.buffer, req.file.mimetype);
+            updatedData.image = await upload.saveMedia(req.file.buffer, req.file.originalname, req.file.mimetype);
         } else if (req.body.imageUrl) {
             updatedData.image = req.body.imageUrl;
         } else if (req.body.image) {

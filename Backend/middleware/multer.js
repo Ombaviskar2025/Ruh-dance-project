@@ -1,5 +1,7 @@
 const multer = require('multer');
 const cloudinary = require('cloudinary').v2;
+const mongoose = require('mongoose');
+const { GridFSBucket } = require('mongodb');
 const fs = require('fs');
 const path = require('path');
 const { Readable } = require('stream');
@@ -8,7 +10,9 @@ const hasCloudinary = Boolean(
   process.env.CLOUDINARY_CLOUD_NAME &&
   process.env.CLOUDINARY_CLOUD_NAME !== 'your_cloud_name_here' &&
   process.env.CLOUDINARY_API_KEY &&
-  process.env.CLOUDINARY_API_KEY !== 'your_api_key_here'
+  process.env.CLOUDINARY_API_KEY !== 'your_api_key_here' &&
+  process.env.CLOUDINARY_API_SECRET &&
+  process.env.CLOUDINARY_API_SECRET !== 'your_api_secret_here'
 );
 
 if (hasCloudinary) {
@@ -19,7 +23,7 @@ if (hasCloudinary) {
   });
 }
 
-// Memory storage allows us to inspect buffer and upload to Cloudinary or save locally
+// Memory storage allows us to inspect buffer and upload to Cloudinary, GridFS, or disk
 const storage = multer.memoryStorage();
 
 const upload = multer({
@@ -28,16 +32,33 @@ const upload = multer({
 });
 
 /**
- * Saves media either to Cloudinary (if configured) or locally to /uploads.
- * Always resolves to a valid, reachable URL.
+ * Normalizes arguments so both (buffer, originalname, mimetype) and
+ * legacy 2-arg (buffer, mimetype) callers work properly.
+ */
+const normalizeMediaArgs = (originalname, mimetype) => {
+  if (!mimetype && typeof originalname === 'string' && originalname.includes('/')) {
+    return { resolvedName: '', resolvedMime: originalname };
+  }
+  return { resolvedName: originalname || '', resolvedMime: mimetype || '' };
+};
+
+/**
+ * Saves media to Cloudinary (if configured), otherwise persists in MongoDB GridFS
+ * (so files survive Render's ephemeral filesystem restarts), falling back to local /uploads
+ * only if MongoDB is disconnected.
  */
 const saveMedia = async (buffer, originalname, mimetype) => {
   if (!buffer) return '';
 
+  const { resolvedName, resolvedMime } = normalizeMediaArgs(originalname, mimetype);
+  const ext = path.extname(resolvedName) || (resolvedMime.startsWith('video/') ? '.mp4' : '.jpg');
+  const filename = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
+  const baseUrl = process.env.BACKEND_URL || 'https://ruh-dance-project.onrender.com';
+
   // 1. Try Cloudinary if environment variables are set
   if (hasCloudinary) {
     try {
-      const resourceType = mimetype && mimetype.startsWith('video/') ? 'video' : 'image';
+      const resourceType = resolvedMime.startsWith('video/') ? 'video' : 'image';
       const cloudUrl = await new Promise((resolve, reject) => {
         const uploadStream = cloudinary.uploader.upload_stream(
           { folder: 'ruh-dance', resource_type: resourceType },
@@ -53,23 +74,42 @@ const saveMedia = async (buffer, originalname, mimetype) => {
       });
       return cloudUrl;
     } catch (cloudErr) {
-      console.warn('Cloudinary upload failed, falling back to local storage:', cloudErr.message);
+      console.warn('Cloudinary upload failed, falling back to persistent DB storage:', cloudErr.message);
     }
   }
 
-  // 2. Fallback: Save to backend /uploads directory
+  // 2. Persistent Fallback: Save to MongoDB GridFS so files survive ephemeral server restarts
+  if (mongoose.connection.readyState === 1 && mongoose.connection.db) {
+    try {
+      const bucket = new GridFSBucket(mongoose.connection.db, { bucketName: 'uploads' });
+      const contentType = resolvedMime || (ext === '.mp4' ? 'video/mp4' : 'application/octet-stream');
+      const fileId = await new Promise((resolve, reject) => {
+        const uploadStream = bucket.openUploadStream(filename, {
+          contentType,
+          metadata: { originalname: resolvedName, mimetype: contentType },
+        });
+        uploadStream.on('error', reject);
+        uploadStream.on('finish', () => resolve(uploadStream.id));
+        const readable = new Readable();
+        readable.push(buffer);
+        readable.push(null);
+        readable.pipe(uploadStream);
+      });
+      return `${baseUrl}/api/media/${fileId.toString()}`;
+    } catch (gridErr) {
+      console.warn('GridFS upload failed, falling back to local disk:', gridErr.message);
+    }
+  }
+
+  // 3. Last-resort fallback: Save to backend /uploads directory
   const uploadsDir = path.join(__dirname, '..', 'uploads');
   if (!fs.existsSync(uploadsDir)) {
     fs.mkdirSync(uploadsDir, { recursive: true });
   }
 
-  const ext = path.extname(originalname || '') || (mimetype && mimetype.startsWith('video/') ? '.mp4' : '.jpg');
-  const filename = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
   const filePath = path.join(uploadsDir, filename);
-
   fs.writeFileSync(filePath, buffer);
 
-  const baseUrl = process.env.BACKEND_URL || 'https://ruh-dance-project.onrender.com';
   return `${baseUrl}/uploads/${filename}`;
 };
 
