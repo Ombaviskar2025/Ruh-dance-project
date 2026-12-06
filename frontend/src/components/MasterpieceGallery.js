@@ -10,7 +10,6 @@ const MasterpieceGallery = () => {
   const [selectedIndex, setSelectedIndex] = useState(null);
   const [loadedVideos, setLoadedVideos] = useState({});
   const [failedVideos, setFailedVideos] = useState({});
-  const [isHovered, setIsHovered] = useState(false);
 
   const ringRef = useRef(null);
   const rotationRef = useRef(0);
@@ -100,7 +99,7 @@ const MasterpieceGallery = () => {
     };
   }, [selectedIndex, closeLightbox, showPrev, showNext]);
 
-  // Smooth auto-rotation via requestAnimationFrame (pauses on hover, drag, or open modal)
+  // Smooth auto-rotation via requestAnimationFrame (pauses only when dragging or modal is open)
   useEffect(() => {
     let rafId;
     let lastTime = performance.now();
@@ -113,7 +112,6 @@ const MasterpieceGallery = () => {
       if (
         ringRef.current &&
         selectedIndex === null &&
-        !isHovered &&
         !dragStateRef.current.active &&
         !transitionTimeoutRef.current
       ) {
@@ -126,7 +124,7 @@ const MasterpieceGallery = () => {
 
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [selectedIndex, isHovered]);
+  }, [selectedIndex]);
 
   useEffect(() => {
     return () => {
@@ -235,8 +233,6 @@ const MasterpieceGallery = () => {
         
         <div
           className="gallery-viewport"
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
           onMouseDown={handleMouseDown}
           onTouchStart={handleTouchStart}
           onDragStart={(e) => e.preventDefault()}
