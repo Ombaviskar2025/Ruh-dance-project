@@ -27,6 +27,38 @@ const mediaRoutes = require('./routes/mediaRoutes');
 const app = express();
 const path = require('path');
 
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
+
+// Security headers
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  next();
+});
+
+// Lightweight in-memory rate limiter for auth endpoints
+const authRateMap = new Map();
+const authRateLimiter = (req, res, next) => {
+  const ip = req.ip || req.connection?.remoteAddress || 'unknown';
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000;
+  const maxRequests = 30;
+  const entry = authRateMap.get(ip);
+
+  if (!entry || now > entry.resetAt) {
+    authRateMap.set(ip, { count: 1, resetAt: now + windowMs });
+    return next();
+  }
+  entry.count += 1;
+  if (entry.count > maxRequests) {
+    return res.status(429).json({ message: 'Too many requests. Please try again later.' });
+  }
+  return next();
+};
+
 // 4. Middleware
 
 const allowedOrigins = [
@@ -84,6 +116,8 @@ if (!fs.existsSync(uploadsDir)) {
 app.use('/uploads', express.static(uploadsDir));
 
 // 5. Use the routes
+app.use('/api/auth/login', authRateLimiter);
+app.use('/api/auth/forgot-password', authRateLimiter);
 app.use('/api/inquiries', inquiryRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/styles', styleRoutes);
@@ -105,23 +139,23 @@ mongoose.connect(process.env.MONGO_URI)
     console.log("✅ MongoDB Connected Successfully");
 
     try {
-      const adminEmail = 'sneha.hosadodde2004@gmail.com';
-      const salt = await bcrypt.genSalt(10);
-      const hashedPassword = await bcrypt.hash('admin123', salt);
+      // Only seed default admin if no admin account exists yet — never overwrite existing admin password
+      const existingAdmin = await User.findOne({ role: 'admin' }).select('_id').lean();
+      if (!existingAdmin) {
+        const adminEmail = process.env.DEFAULT_ADMIN_EMAIL || 'sneha.hosadodde2004@gmail.com';
+        const initialPassword = process.env.DEFAULT_ADMIN_PASSWORD || 'admin123';
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(initialPassword, salt);
 
-      await User.findOneAndUpdate(
-        { role: 'admin' }, 
-        { 
+        await User.create({
           fullName: 'Main Administrator',
           email: adminEmail,
           password: hashedPassword,
           role: 'admin',
           isApproved: true
-        },
-        { upsert: true, new: true }
-      );
-      
-      console.log("🚀 Admin account synchronized: sneha.hosadodde2004@gmail.com / admin123");
+        });
+        console.log("🚀 Initial admin account created.");
+      }
     } catch (err) {
       console.error("Admin initialization error:", err.message);
     }

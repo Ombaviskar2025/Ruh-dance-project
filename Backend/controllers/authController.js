@@ -1,6 +1,7 @@
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { getJwtSecret } = require('../middleware/authMiddleware');
 
 // --- LOGIN LOGIC ---
 exports.login = async (req, res) => {
@@ -36,7 +37,7 @@ exports.login = async (req, res) => {
     // Removed the premature res.status(200) that was here previously to prevent "Headers already sent" error
     const token = jwt.sign(
       { id: user._id, role: user.role },
-      process.env.JWT_SECRET || 'RUH_DANCE_SECRET_KEY_2024', 
+      getJwtSecret(),
       { expiresIn: '24h' }
     );
 
@@ -80,6 +81,10 @@ exports.register = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
+    // Restrict public registration roles — never allow 'admin' self-registration
+    const requestedRole = String(req.body.role || 'student').toLowerCase();
+    const safeRole = requestedRole === 'instructor' ? 'instructor' : 'student';
+
     // 3. Create new user object
     const newUser = new User({
       fullName,
@@ -90,8 +95,8 @@ exports.register = async (req, res) => {
       gender,
       age,
       danceStyle,
-      role: req.body.role || 'student', // Dynamic role instead of hardcoded
-      isApproved: true // Instantly approve to prevent account lockouts since Admin has no approve button yet!
+      role: safeRole,
+      isApproved: safeRole === 'student' // Students approved immediately; instructors require admin approval
     });
 
     // 4. Save to MongoDB

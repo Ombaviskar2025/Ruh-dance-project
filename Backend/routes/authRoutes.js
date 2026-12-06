@@ -15,7 +15,7 @@ router.post('/login/:role', login);
 router.post('/register', register);
 
 // --- 3. DATA RETRIEVAL ROUTES ---
-router.get('/students', async (req, res) => {
+router.get('/students', protect, admin, async (req, res) => {
     try {
         const students = await User.find({ role: 'student' }).select('-password');
         res.status(200).json(students);
@@ -24,7 +24,7 @@ router.get('/students', async (req, res) => {
     }
 });
 
-router.get('/instructors', async (req, res) => {
+router.get('/instructors', protect, admin, async (req, res) => {
     try {
         const instructors = await User.find({ role: 'instructor' }).select('-password');
         res.json(instructors);
@@ -45,7 +45,19 @@ router.post('/forgot-password', async (req, res) => {
         user.resetPasswordExpires = Date.now() + 3600000; // 1 hour
         await user.save();
 
-        const frontendUrl = req.headers.origin || process.env.FRONTEND_URL || 'https://ruhdance.vercel.app';
+        const allowedResetOrigins = [
+            'https://ruhdanceproductions.com',
+            'https://www.ruhdanceproductions.com',
+            'https://ruhdance.vercel.app',
+            'https://ruh-dance-project.vercel.app',
+            'https://frontend-mu-flax-66.vercel.app',
+            'https://ruhdance.netlify.app',
+            'http://localhost:3000'
+        ];
+        const reqOrigin = req.headers.origin;
+        const frontendUrl = (reqOrigin && allowedResetOrigins.includes(reqOrigin))
+            ? reqOrigin
+            : (process.env.FRONTEND_URL || 'https://ruhdanceproductions.com');
         const resetUrl = `${frontendUrl}/reset-password/${resetToken}`;
 
         try {
@@ -106,7 +118,7 @@ router.post('/reset-password/:token', async (req, res) => {
 });
 
 // --- 5. ADMIN ACTIONS ---
-router.post('/admin/add-instructor', upload.single('profilePhoto'), async (req, res) => {
+router.post('/admin/add-instructor', protect, admin, upload.single('profilePhoto'), async (req, res) => {
     try {
         const { fullName, email, password, age, danceStyle, gender, phone } = req.body;
 
@@ -161,7 +173,7 @@ router.post('/admin/add-instructor', upload.single('profilePhoto'), async (req, 
     }
 });
 
-router.put('/update-password', async (req, res) => {
+router.put('/update-password', protect, admin, async (req, res) => {
     const { email, newPassword } = req.body;
     try {
         const salt = await bcrypt.genSalt(10);
@@ -178,8 +190,11 @@ router.put('/update-password', async (req, res) => {
     }
 });
 
-router.put('/update-profile/:id', upload.single('profilePhoto'), async (req, res) => {
+router.put('/update-profile/:id', protect, upload.single('profilePhoto'), async (req, res) => {
     try {
+        if (String(req.user._id) !== String(req.params.id) && req.user.role !== 'admin') {
+            return res.status(403).json({ message: "Not authorized to update this profile" });
+        }
         const updateData = { ...req.body };
         delete updateData.password;
         delete updateData.role;
@@ -205,7 +220,7 @@ router.put('/update-profile/:id', upload.single('profilePhoto'), async (req, res
     }
 });
 
-router.delete('/instructor/:id', async (req, res) => {
+router.delete('/instructor/:id', protect, admin, async (req, res) => {
     try {
         await User.findByIdAndDelete(req.params.id);
         res.json({ message: "Instructor deleted successfully" });
@@ -214,7 +229,7 @@ router.delete('/instructor/:id', async (req, res) => {
     }
 });
 
-router.delete('/student/:id', async (req, res) => {
+router.delete('/student/:id', protect, admin, async (req, res) => {
   try {
     await User.findByIdAndDelete(req.params.id);
     res.status(200).json({ message: "Student deleted successfully" });

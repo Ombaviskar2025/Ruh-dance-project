@@ -2,6 +2,7 @@ const upload = require('../middleware/multer');
 const express = require('express');
 const router = express.Router();
 const Production = require('../models/Production');
+const { protect, admin } = require('../middleware/authMiddleware');
 
 // 1. GET all productions
 router.get('/', async (req, res) => {
@@ -14,7 +15,7 @@ router.get('/', async (req, res) => {
 });
 
 // 2. POST a new production
-router.post('/', upload.single('image'), async (req, res) => {
+router.post('/', protect, admin, upload.single('image'), async (req, res) => {
     try {
         let imageUrl = req.body.imageUrl || req.body.image || '';
         if (req.file) {
@@ -36,7 +37,7 @@ router.post('/', upload.single('image'), async (req, res) => {
 });
 
 // 3. UPDATE a production
-router.put('/:id', upload.single('image'), async (req, res) => {
+router.put('/:id', protect, admin, upload.single('image'), async (req, res) => {
     try {
         const updatedData = {
             year: req.body.year,
@@ -61,7 +62,7 @@ router.put('/:id', upload.single('image'), async (req, res) => {
 });
 
 // 4. DELETE a production
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', protect, admin, async (req, res) => {
     try {
         const deletedProd = await Production.findByIdAndDelete(req.params.id);
         if (!deletedProd) return res.status(404).json({ message: "Production not found" });

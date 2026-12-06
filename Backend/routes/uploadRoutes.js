@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const multer = require('multer');
 const path = require('path');
+const { protect, admin } = require('../middleware/authMiddleware');
 
 // --- Set Up Multer for Saving Files ---
 const storage = multer.diskStorage({
@@ -35,7 +36,7 @@ const upload = multer({
 
 // --- THE UPLOAD ENDPOINT ---
 // Use this route to upload a single image. It will return the image path.
-router.post('/image', upload.single('image'), (req, res) => {
+router.post('/image', protect, admin, upload.single('image'), (req, res) => {
   if (!req.file) {
     return res.status(400).json({ message: 'Please upload an image file.' });
   }

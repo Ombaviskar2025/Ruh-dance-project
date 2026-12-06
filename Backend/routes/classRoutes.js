@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const Class = require('../models/Class');
+const { protect, admin } = require('../middleware/authMiddleware');
 
 // @route   GET /api/classes
 router.get('/', async (req, res) => {
@@ -13,7 +14,7 @@ router.get('/', async (req, res) => {
 });
 
 // @route   POST /api/classes
-router.post('/', async (req, res) => {
+router.post('/', protect, admin, async (req, res) => {
     try {
         const newClass = new Class(req.body);
         const savedClass = await newClass.save();
@@ -24,7 +25,7 @@ router.post('/', async (req, res) => {
 });
 
 // @route   PUT /api/classes/:id
-router.put('/:id', async (req, res) => {
+router.put('/:id', protect, admin, async (req, res) => {
     try {
         const updatedClass = await Class.findByIdAndUpdate(req.params.id, req.body, { new: true });
         res.json(updatedClass);
@@ -34,7 +35,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // @route   DELETE /api/classes/:id
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', protect, admin, async (req, res) => {
     try {
         await Class.findByIdAndDelete(req.params.id);
         res.json({ message: "Class deleted" });

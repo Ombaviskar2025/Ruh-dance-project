@@ -23,12 +23,31 @@ if (hasCloudinary) {
   });
 }
 
+const ALLOWED_MIME_TYPES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/gif',
+  'image/webp',
+  'video/mp4',
+  'video/webm',
+  'video/quicktime',
+  'video/x-msvideo',
+  'video/x-matroska',
+]);
+
 // Memory storage allows us to inspect buffer and upload to Cloudinary, GridFS, or disk
 const storage = multer.memoryStorage();
 
 const upload = multer({
   storage,
   limits: { fileSize: 100 * 1024 * 1024 }, // 100 MB limit
+  fileFilter: (req, file, cb) => {
+    if (ALLOWED_MIME_TYPES.has((file.mimetype || '').toLowerCase())) {
+      return cb(null, true);
+    }
+    return cb(new Error('Unsupported file type. Only image and video files are allowed.'));
+  },
 });
 
 /**

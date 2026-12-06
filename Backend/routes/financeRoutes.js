@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { protect, admin } = require('../middleware/authMiddleware');
 const { 
     getTransactions, 
     recordTransaction, 
@@ -11,18 +12,18 @@ const {
 
 // Transaction Routes
 router.route('/')
-    .get(getTransactions)
-    .post(recordTransaction);
+    .get(protect, getTransactions)
+    .post(protect, admin, recordTransaction);
 
 router.route('/:id')
-    .delete(deleteTransaction);
+    .delete(protect, admin, deleteTransaction);
 
 // Fee Structure Routes
 router.route('/fee-rates')
-    .get(getFeeRates)
-    .post(saveFeeRate);
+    .get(protect, getFeeRates)
+    .post(protect, admin, saveFeeRate);
 
 router.route('/fee-rates/:id')
-    .delete(deleteFeeRate);
+    .delete(protect, admin, deleteFeeRate);
 
 module.exports = router;

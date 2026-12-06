@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const Gallery = require('../models/Gallery');
-const { protect } = require('../middleware/authMiddleware');
+const { protect, admin } = require('../middleware/authMiddleware');
 const upload = require('../middleware/multer');
 
 // @route   GET /api/gallery
@@ -20,7 +20,7 @@ router.get('/', async (req, res) => {
 // @route   POST /api/gallery
 // @desc    Add a gallery item (file upload OR direct URL)
 // @access  Private (Admin)
-router.post('/', protect, upload.single('media'), async (req, res) => {
+router.post('/', protect, admin, upload.single('media'), async (req, res) => {
   try {
     const { title, description, type, category } = req.body;
     let mediaUrl = req.body.mediaUrl ? req.body.mediaUrl.trim() : '';
@@ -58,7 +58,7 @@ router.post('/', protect, upload.single('media'), async (req, res) => {
 // @route   PUT /api/gallery/:id
 // @desc    Update a gallery item
 // @access  Private (Admin)
-router.put('/:id', protect, upload.single('media'), async (req, res) => {
+router.put('/:id', protect, admin, upload.single('media'), async (req, res) => {
   try {
     const { title, description, type, category } = req.body;
     let mediaUrl = req.body.mediaUrl ? req.body.mediaUrl.trim() : '';
@@ -93,7 +93,7 @@ router.put('/:id', protect, upload.single('media'), async (req, res) => {
 // @route   DELETE /api/gallery/:id
 // @desc    Delete a gallery item
 // @access  Private (Admin)
-router.delete('/:id', protect, async (req, res) => {
+router.delete('/:id', protect, admin, async (req, res) => {
   try {
     const item = await Gallery.findById(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: 'Item not found' });
