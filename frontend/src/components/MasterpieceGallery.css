@@ -35,7 +35,19 @@
   perspective: 1500px; /* Depth of field */
   perspective-origin: 50% 20%; /* Looking slightly down into the ring */
   user-select: none;
+  -webkit-user-select: none;
   touch-action: pan-y;
+  cursor: grab;
+}
+
+.gallery-viewport:active {
+  cursor: grabbing;
+}
+
+.gallery-card img,
+.gallery-card video {
+  -webkit-user-drag: none;
+  user-drag: none;
 }
 
 .ring-nav-btn {

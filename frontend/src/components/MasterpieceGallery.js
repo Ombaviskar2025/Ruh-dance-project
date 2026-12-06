@@ -17,6 +17,25 @@ const MasterpieceGallery = () => {
   const transitionTimeoutRef = useRef(null);
   const dragStateRef = useRef({ active: false, startX: 0, startRot: 0, moved: false });
 
+  const applyRotation = useCallback((deg, withTransition = false) => {
+    if (!ringRef.current) return;
+    if (transitionTimeoutRef.current) {
+      clearTimeout(transitionTimeoutRef.current);
+      transitionTimeoutRef.current = null;
+    }
+    if (withTransition) {
+      ringRef.current.style.transition = 'transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1)';
+      transitionTimeoutRef.current = setTimeout(() => {
+        if (ringRef.current) ringRef.current.style.transition = '';
+        transitionTimeoutRef.current = null;
+      }, 620);
+    } else {
+      ringRef.current.style.transition = '';
+    }
+    rotationRef.current = deg;
+    ringRef.current.style.transform = `rotateY(${deg}deg)`;
+  }, []);
+
   // Fallback images in case the database is empty or API fails
   const fallbackItems = [
     { title: "Divine Expression", description: "Classical Bharatanatyam mudras", image: "https://images.unsplash.com/photo-1542614471-001ccf2bb6e1?q=80&w=800&auto=format&fit=crop" },
@@ -118,22 +137,45 @@ const MasterpieceGallery = () => {
   const rotateRingByStep = (direction) => {
     if (!ringRef.current || displayItems.length === 0) return;
     const step = 360 / displayItems.length;
-    rotationRef.current += direction * step;
-
-    if (transitionTimeoutRef.current) clearTimeout(transitionTimeoutRef.current);
-    ringRef.current.style.transition = 'transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1)';
-    ringRef.current.style.transform = `rotateY(${rotationRef.current}deg)`;
-
-    transitionTimeoutRef.current = setTimeout(() => {
-      if (ringRef.current) {
-        ringRef.current.style.transition = '';
-      }
-      transitionTimeoutRef.current = null;
-    }, 620);
+    applyRotation(rotationRef.current + direction * step, true);
   };
 
-  const handlePointerDown = (e) => {
-    if (e.target.closest('.ring-nav-btn')) return;
+  // Global mouse & touch move/end listeners so dragging works smoothly even outside the viewport
+  useEffect(() => {
+    const handleMove = (clientX) => {
+      if (!dragStateRef.current.active) return;
+      const dx = clientX - dragStateRef.current.startX;
+      if (Math.abs(dx) > 6) dragStateRef.current.moved = true;
+      applyRotation(dragStateRef.current.startRot + dx * 0.45, false);
+    };
+
+    const onMouseMove = (e) => handleMove(e.clientX);
+    const onTouchMove = (e) => {
+      if (!dragStateRef.current.active || !e.touches[0]) return;
+      handleMove(e.touches[0].clientX);
+    };
+
+    const stopDrag = () => {
+      dragStateRef.current.active = false;
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', stopDrag);
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', stopDrag);
+    window.addEventListener('touchcancel', stopDrag);
+
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', stopDrag);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', stopDrag);
+      window.removeEventListener('touchcancel', stopDrag);
+    };
+  }, [applyRotation]);
+
+  const handleMouseDown = (e) => {
+    if (e.button !== 0 || e.target.closest('.ring-nav-btn')) return;
     dragStateRef.current = {
       active: true,
       startX: e.clientX,
@@ -142,16 +184,14 @@ const MasterpieceGallery = () => {
     };
   };
 
-  const handlePointerMove = (e) => {
-    if (!dragStateRef.current.active || !ringRef.current) return;
-    const dx = e.clientX - dragStateRef.current.startX;
-    if (Math.abs(dx) > 5) dragStateRef.current.moved = true;
-    rotationRef.current = dragStateRef.current.startRot + dx * 0.35;
-    ringRef.current.style.transform = `rotateY(${rotationRef.current}deg)`;
-  };
-
-  const handlePointerUp = () => {
-    dragStateRef.current.active = false;
+  const handleTouchStart = (e) => {
+    if (e.target.closest('.ring-nav-btn') || !e.touches[0]) return;
+    dragStateRef.current = {
+      active: true,
+      startX: e.touches[0].clientX,
+      startRot: rotationRef.current,
+      moved: false,
+    };
   };
 
   const handleCardClick = (index) => {
@@ -159,6 +199,19 @@ const MasterpieceGallery = () => {
       dragStateRef.current.moved = false;
       return;
     }
+
+    // If clicked card is not facing the front, rotate the ring to bring it to the front
+    if (displayItems.length > 1) {
+      const cardBaseAngle = index * (360 / displayItems.length);
+      const currentEffective = ((rotationRef.current + cardBaseAngle) % 360 + 360) % 360;
+      const distFromFront = currentEffective > 180 ? currentEffective - 360 : currentEffective;
+
+      if (Math.abs(distFromFront) > 25) {
+        applyRotation(rotationRef.current - distFromFront, true);
+        return;
+      }
+    }
+
     setSelectedIndex(index);
   };
 
@@ -183,14 +236,10 @@ const MasterpieceGallery = () => {
         <div
           className="gallery-viewport"
           onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => {
-            setIsHovered(false);
-            handlePointerUp();
-          }}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
+          onMouseLeave={() => setIsHovered(false)}
+          onMouseDown={handleMouseDown}
+          onTouchStart={handleTouchStart}
+          onDragStart={(e) => e.preventDefault()}
         >
           {displayItems.length > 1 && (
             <>
