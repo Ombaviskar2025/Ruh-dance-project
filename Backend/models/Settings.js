@@ -5,6 +5,23 @@ const SettingsSchema = new mongoose.Schema({
     type: String,
     default: 'https://cdn.pixabay.com/video/2021/08/11/84687-587889617_tiny.mp4' // Default placeholder
   },
+  logo: {
+    url: {
+      type: String,
+      default: 'https://i.pinimg.com/1200x/b3/3a/8e/b33a8edcb3ff5e4b4faeab6e4551ddfa.jpg'
+    },
+    brandName: { type: String, default: 'RUH' },
+    brandSubtext: { type: String, default: 'Dance Production' },
+    altText: { type: String, default: 'RUH Dance Production Logo' },
+    shape: { type: String, enum: ['square', 'rounded', 'circle'], default: 'rounded' },
+    size: { type: Number, default: 44 },
+    borderRadius: { type: Number, default: 8 },
+    objectFit: { type: String, enum: ['cover', 'contain'], default: 'cover' },
+    showBrandText: { type: Boolean, default: true },
+    showInLoader: { type: Boolean, default: true },
+    showInAdminSidebar: { type: Boolean, default: true },
+    faviconUrl: { type: String, default: '' }
+  },
   theme: {
     wine: { type: String, default: '#722F37' },
     brandPurple: { type: String, default: '#982598' },

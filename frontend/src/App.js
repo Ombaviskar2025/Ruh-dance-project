@@ -6,6 +6,12 @@ import ProtectedRoute from './components/ProtectedRoute';
 import './App.css';
 import { LuLayoutGrid, LuLogOut, LuMenu, LuX } from "react-icons/lu";
 import PageLoader from './components/PageLoader';
+import { resolveMediaUrl } from './utils/media';
+import {
+  getCachedLogoSettings,
+  getLogoBorderRadius,
+  applyLogoSideEffects,
+} from './utils/logoDefaults';
 
 // Lazy load all heavy page components for massive performance boost
 const Home = lazy(() => import('./pages/Home'));
@@ -29,6 +35,7 @@ function App() {
   const [user, setUser] = useState(null); // Store user data
   const [showDropdown, setShowDropdown] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [logoSettings, setLogoSettings] = useState(() => getCachedLogoSettings());
 
   useEffect(() => {
     const applyTypographyVars = (typo) => {
@@ -89,12 +96,21 @@ function App() {
           if (res.data.data.homeVideoUrl) {
             localStorage.setItem('ruh_home_video_url', res.data.data.homeVideoUrl);
           }
+          if (res.data.data.logo) {
+            const updatedLogo = applyLogoSideEffects(res.data.data.logo);
+            setLogoSettings(updatedLogo);
+          }
         }
       } catch (err) {
         console.error("Failed to load website theme settings", err);
       }
     };
     fetchAndApplyTheme();
+    const handleLogoUpdated = (e) => {
+      if (e.detail) setLogoSettings(e.detail);
+    };
+    window.addEventListener('ruh-logo-updated', handleLogoUpdated);
+    return () => window.removeEventListener('ruh-logo-updated', handleLogoUpdated);
   }, []);
 
   useEffect(() => {
@@ -156,10 +172,22 @@ function App() {
           <div className="header-container">
             <div className="logo-section">
               <Link to="/" className="logo-link">
-                <img src="https://i.pinimg.com/1200x/b3/3a/8e/b33a8edcb3ff5e4b4faeab6e4551ddfa.jpg" alt="logo" className="logo-icon" />
+                {logoSettings.url && (
+                  <img
+                    src={resolveMediaUrl(logoSettings.url)}
+                    alt={logoSettings.altText || 'RUH Logo'}
+                    className="logo-icon"
+                    style={{
+                      width: `${logoSettings.size || 44}px`,
+                      height: `${logoSettings.size || 44}px`,
+                      objectFit: logoSettings.objectFit || 'cover',
+                      borderRadius: getLogoBorderRadius(logoSettings),
+                    }}
+                  />
+                )}
                 <div>
-                  <h1 className="logo-text">RUH</h1>
-                  <span className="logo-subtext">Dance Production</span>
+                  <h1 className="logo-text">{logoSettings.showBrandText !== false ? (logoSettings.brandName || 'RUH') : ''}</h1>
+                  <span className="logo-subtext">{logoSettings.showBrandText !== false ? (logoSettings.brandSubtext || 'Dance Production') : ''}</span>
                 </div>
               </Link>
             </div>

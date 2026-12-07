@@ -20,11 +20,45 @@ exports.updateSettings = async (req, res) => {
       settings = new Settings();
     }
 
-    if (req.file) {
-      // Upload video/image to Cloudinary
-      settings.homeVideoUrl = await upload.saveMedia(req.file.buffer, req.file.originalname, req.file.mimetype);
+    const videoFile = req.file || (req.files && req.files.homeVideoUrl && req.files.homeVideoUrl[0]);
+    if (videoFile) {
+      // Upload video/image to Cloudinary / GridFS
+      settings.homeVideoUrl = await upload.saveMedia(videoFile.buffer, videoFile.originalname, videoFile.mimetype);
     } else if (req.body.homeVideoUrl) {
       settings.homeVideoUrl = req.body.homeVideoUrl;
+    }
+
+    const logoFile = req.files && req.files.logoFile && req.files.logoFile[0];
+    const faviconFile = req.files && req.files.faviconFile && req.files.faviconFile[0];
+
+    if (req.body.logo !== undefined || logoFile || faviconFile) {
+      let logoObj = {};
+      if (req.body.logo !== undefined) {
+        logoObj = req.body.logo;
+        if (typeof logoObj === 'string') {
+          try {
+            logoObj = JSON.parse(logoObj);
+          } catch (e) {
+            console.error('Logo JSON parsing failed', e);
+            logoObj = {};
+          }
+        }
+      }
+
+      const currentLogo = settings.logo && typeof settings.logo.toObject === 'function'
+        ? settings.logo.toObject()
+        : (settings.logo || {});
+      const mergedLogo = { ...currentLogo, ...logoObj };
+
+      if (logoFile) {
+        mergedLogo.url = await upload.saveMedia(logoFile.buffer, logoFile.originalname, logoFile.mimetype);
+      }
+      if (faviconFile) {
+        mergedLogo.faviconUrl = await upload.saveMedia(faviconFile.buffer, faviconFile.originalname, faviconFile.mimetype);
+      }
+
+      settings.logo = mergedLogo;
+      settings.markModified('logo');
     }
 
     if (req.body.theme) {

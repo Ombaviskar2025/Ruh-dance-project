@@ -6,6 +6,15 @@ const { getSettings, updateSettings } = require('../controllers/settingsControll
 
 router.route('/')
   .get(getSettings)
-  .post(protect, admin, upload.single('homeVideoUrl'), updateSettings);
+  .post(
+    protect,
+    admin,
+    upload.fields([
+      { name: 'homeVideoUrl', maxCount: 1 },
+      { name: 'logoFile', maxCount: 1 },
+      { name: 'faviconFile', maxCount: 1 },
+    ]),
+    updateSettings
+  );
 
 module.exports = router;

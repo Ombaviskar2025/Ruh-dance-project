@@ -1,10 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import './PageLoader.css';
+import { resolveMediaUrl } from '../utils/media';
+import { getCachedLogoSettings, getLogoBorderRadius } from '../utils/logoDefaults';
 
 const PageLoader = () => {
   const [loading, setLoading] = useState(false);
+  const [logoSettings, setLogoSettings] = useState(() => getCachedLogoSettings());
   const location = useLocation();
+
+  useEffect(() => {
+    const handleLogoUpdated = (e) => {
+      if (e.detail) setLogoSettings(e.detail);
+    };
+    window.addEventListener('ruh-logo-updated', handleLogoUpdated);
+    return () => window.removeEventListener('ruh-logo-updated', handleLogoUpdated);
+  }, []);
 
   useEffect(() => {
     setLoading(true);
@@ -22,8 +33,21 @@ const PageLoader = () => {
     <div className="modern-page-loader">
       <div className="loader-content">
         <div className="loader-glow"></div>
-        <img src="https://i.pinimg.com/1200x/b3/3a/8e/b33a8edcb3ff5e4b4faeab6e4551ddfa.jpg" alt="RUH Logo" className="loader-logo-pulse" />
-        <h2 className="loader-text">RUH <br/><span>Dance Production</span></h2>
+        {logoSettings.showInLoader !== false && logoSettings.url && (
+          <img
+            src={resolveMediaUrl(logoSettings.url)}
+            alt={logoSettings.altText || 'RUH Logo'}
+            className="loader-logo-pulse"
+            style={{
+              objectFit: logoSettings.objectFit || 'cover',
+              borderRadius: getLogoBorderRadius(logoSettings),
+            }}
+          />
+        )}
+        <h2 className="loader-text">
+          {logoSettings.brandName || 'RUH'} <br/>
+          <span>{logoSettings.brandSubtext || 'Dance Production'}</span>
+        </h2>
       </div>
     </div>
   );

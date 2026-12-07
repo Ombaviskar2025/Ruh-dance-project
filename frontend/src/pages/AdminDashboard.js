@@ -7,7 +7,8 @@ import {
   LuLayoutGrid, LuHistory, LuUsers, LuUser, 
   LuListTodo, LuCalendarCheck, LuCreditCard, 
   LuSettings, LuPencil, LuX, LuTrash2, LuUserPlus, LuPlus, LuPlay, LuMenu,
-  LuPalette, LuImage, LuRotateCcw, LuCheck, LuBookmark, LuSave, LuSparkles
+  LuPalette, LuImage, LuRotateCcw, LuCheck, LuBookmark, LuSave, LuSparkles,
+  LuCrown, LuUpload, LuEye
 } from "react-icons/lu";
 import './AdminDashboard.css';
 
@@ -16,6 +17,13 @@ import ClassesAdmin from '../components/ClassesAdmin';
 import FinanceAdmin from '../components/FinanceAdmin';
 import { resolveMediaUrl } from '../utils/media';
 import { DEFAULT_PURPOSE_VISION, mergePurposeVision } from '../utils/purposeVisionDefaults';
+import {
+  DEFAULT_LOGO,
+  mergeLogoSettings,
+  getLogoBorderRadius,
+  getCachedLogoSettings,
+  applyLogoSideEffects,
+} from '../utils/logoDefaults';
 import ReportAdmin from '../components/ReportAdmin';
 
 const DEFAULT_GALLERY_CATEGORIES = [
@@ -259,6 +267,15 @@ const AdminDashboard = () => {
   });
   const [isSavingPurposeVision, setIsSavingPurposeVision] = useState(false);
 
+  // Logo & Brand Management State
+  const [logoState, setLogoState] = useState(() => getCachedLogoSettings());
+  const [logoFile, setLogoFile] = useState(null);
+  const [logoPreviewUrl, setLogoPreviewUrl] = useState('');
+  const [faviconFile, setFaviconFile] = useState(null);
+  const [faviconPreviewUrl, setFaviconPreviewUrl] = useState('');
+  const [logoUploadProgress, setLogoUploadProgress] = useState(0);
+  const [isSavingLogo, setIsSavingLogo] = useState(false);
+
     // Gallery State
   const [galleryItems, setGalleryItems] = useState([]);
   const [showGalleryModal, setShowGalleryModal] = useState(false);
@@ -407,6 +424,10 @@ const AdminDashboard = () => {
           const mergedPv = mergePurposeVision(settingsRes.data.data.purposeVision);
           setPurposeVisionState(mergedPv);
           localStorage.setItem('ruh_purpose_vision', JSON.stringify(mergedPv));
+        }
+        if (settingsRes.data.data.logo) {
+          const mergedLogo = applyLogoSideEffects(settingsRes.data.data.logo);
+          setLogoState(mergedLogo);
         }
         // Load saved typography settings
         if (settingsRes.data.data.typography) {
@@ -1318,6 +1339,89 @@ const AdminDashboard = () => {
     }
   };
 
+  // ---- Logo & Brand Management handlers ----
+  const handleLogoFileSelect = (file) => {
+    if (!file) return;
+    setLogoFile(file);
+    const reader = new FileReader();
+    reader.onload = () => setLogoPreviewUrl(reader.result);
+    reader.readAsDataURL(file);
+  };
+
+  const handleFaviconFileSelect = (file) => {
+    if (!file) return;
+    setFaviconFile(file);
+    const reader = new FileReader();
+    reader.onload = () => setFaviconPreviewUrl(reader.result);
+    reader.readAsDataURL(file);
+  };
+
+  const handleSaveLogo = async (e) => {
+    e.preventDefault();
+    setIsSavingLogo(true);
+    setLogoUploadProgress(0);
+    const cleaned = mergeLogoSettings(logoState);
+
+    try {
+      const formData = new FormData();
+      formData.append('logo', JSON.stringify(cleaned));
+      if (logoFile) {
+        formData.append('logoFile', logoFile);
+      }
+      if (faviconFile) {
+        formData.append('faviconFile', faviconFile);
+      }
+
+      const res = await axios.post(
+        'https://ruh-dance-project.onrender.com/api/settings',
+        formData,
+        {
+          headers: { ...config.headers },
+          onUploadProgress: (progressEvent) => {
+            if (progressEvent.total) {
+              const pct = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+              setLogoUploadProgress(pct);
+            }
+          },
+        }
+      );
+
+      if (res.data?.success) {
+        const updatedLogo = applyLogoSideEffects(res.data.data?.logo || cleaned);
+        setLogoState(updatedLogo);
+        setSettings((prev) => ({ ...prev, logo: updatedLogo }));
+        setLogoFile(null);
+        setLogoPreviewUrl('');
+        setFaviconFile(null);
+        setFaviconPreviewUrl('');
+        alert('Logo settings updated on live website!');
+      }
+    } catch (err) {
+      applyLogoSideEffects(cleaned);
+      alert('Failed to save logo settings: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setIsSavingLogo(false);
+      setLogoUploadProgress(0);
+    }
+  };
+
+  const handleResetLogo = async () => {
+    if (!window.confirm('Reset Logo & Brand settings back to defaults?')) return;
+    const defaults = { ...DEFAULT_LOGO };
+    setLogoState(defaults);
+    setLogoFile(null);
+    setLogoPreviewUrl('');
+    setFaviconFile(null);
+    setFaviconPreviewUrl('');
+    applyLogoSideEffects(defaults);
+    try {
+      await axios.post('https://ruh-dance-project.onrender.com/api/settings', { logo: defaults }, config);
+      alert('Logo reset to default!');
+    } catch (err) {
+      alert('Logo reset locally.');
+    }
+  };
+
 
   const SidebarItem = ({ Icon, label, isActive, onClick }) => (
     <div className={`nav-item ${isActive ? 'active' : ''}`} onClick={onClick}>
@@ -1336,11 +1440,30 @@ const AdminDashboard = () => {
       <div className="admin-container">
         <aside className={`sidebar ${isSidebarOpen ? 'open' : ''}`}>
           <div className="sidebar-header">
-            <div style={{ display: 'flex', alignItems: 'center' }}>
-              <div className="ru-logo-placeholder">RU</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              {logoState.showInAdminSidebar && logoState.url ? (
+                <img
+                  src={resolveMediaUrl(logoPreviewUrl || logoState.url)}
+                  alt={logoState.altText || 'RUH Logo'}
+                  style={{
+                    width: '40px',
+                    height: '40px',
+                    objectFit: logoState.objectFit || 'cover',
+                    borderRadius: getLogoBorderRadius(logoState),
+                    border: '1px solid rgba(228, 145, 201, 0.35)',
+                    flexShrink: 0,
+                  }}
+                />
+              ) : (
+                <div className="ru-logo-placeholder">RU</div>
+              )}
               <div>
-                <h2 style={{ color: 'var(--brand-pink)', margin: 0, fontSize: '18px', fontWeight: '800' }}>RUH</h2>
-                <p style={{ margin: 0, fontSize: '10px', letterSpacing: '2px', color: 'rgba(255,255,255,0.6)' }}>DANCE STUDIO</p>
+                <h2 style={{ color: 'var(--brand-pink)', margin: 0, fontSize: '18px', fontWeight: '800' }}>
+                  {logoState.brandName || 'RUH'}
+                </h2>
+                <p style={{ margin: 0, fontSize: '10px', letterSpacing: '2px', color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase' }}>
+                  {logoState.brandSubtext || 'DANCE STUDIO'}
+                </p>
               </div>
             </div>
             {/* Close button for mobile */}
@@ -1361,6 +1484,7 @@ const AdminDashboard = () => {
             <SidebarItem Icon={LuCalendarCheck} label="Events" isActive={activeTab === 'Events'} onClick={() => { setActiveTab('Events'); setIsSidebarOpen(false); }} />
             <SidebarItem Icon={LuCreditCard} label="Finance" isActive={activeTab === 'Finance'} onClick={() => { setActiveTab('Finance'); setIsSidebarOpen(false); }} />
             <SidebarItem Icon={LuImage} label="Background Photos & Video" isActive={activeTab === 'Background Photos & Video'} onClick={() => { setActiveTab('Background Photos & Video'); setIsSidebarOpen(false); }} />
+            <SidebarItem Icon={LuCrown} label="Logo" isActive={activeTab === 'Logo'} onClick={() => { setActiveTab('Logo'); setIsSidebarOpen(false); }} />
             <SidebarItem Icon={LuSparkles} label="Purpose & Vision" isActive={activeTab === 'Purpose & Vision'} onClick={() => { setActiveTab('Purpose & Vision'); setIsSidebarOpen(false); }} />
             <SidebarItem Icon={LuPalette} label="Theme" isActive={activeTab === 'Theme'} onClick={() => { setActiveTab('Theme'); setIsSidebarOpen(false); }} />
           </nav>
@@ -1372,7 +1496,21 @@ const AdminDashboard = () => {
               <button className="admin-hamburger" onClick={() => setIsSidebarOpen(true)} aria-label="Open sidebar">
                 <LuMenu size={24} />
               </button>
-              <div className="ru-logo-placeholder" style={{ width: 32, height: 32, fontSize: 13, marginRight: 0 }}>RU</div>
+              {logoState.showInAdminSidebar && logoState.url ? (
+                <img
+                  src={resolveMediaUrl(logoPreviewUrl || logoState.url)}
+                  alt={logoState.altText || 'RUH Logo'}
+                  style={{
+                    width: '32px',
+                    height: '32px',
+                    objectFit: logoState.objectFit || 'cover',
+                    borderRadius: getLogoBorderRadius(logoState),
+                    border: '1px solid rgba(228, 145, 201, 0.35)',
+                  }}
+                />
+              ) : (
+                <div className="ru-logo-placeholder" style={{ width: 32, height: 32, fontSize: 13, marginRight: 0 }}>RU</div>
+              )}
               <h2 style={{ margin: 0, fontSize: '1.2rem', color: '#fff' }}>Admin Dashboard</h2>
             </div>
           </div>
@@ -2742,6 +2880,398 @@ const AdminDashboard = () => {
                 </form>
               </div>
             </section>
+          </div>
+        )}
+
+        {activeTab === 'Logo' && (
+          <div className="admin-content-main fade-in">
+            <form onSubmit={handleSaveLogo}>
+              <div className="media-settings-split-container">
+                {/* Left Column: Upload / Change Logo & Live Previews */}
+                <section className="management-card-premium video-config-card">
+                  <div className="section-header-flex">
+                    <div className="title-stack">
+                      <h3>Logo & Favicon Upload</h3>
+                      <span className="subtitle">Change your brand logo & browser tab icon</span>
+                    </div>
+                  </div>
+                  <div className="card-body-content">
+                    <div className="settings-group">
+                      <div className="file-drop-area" style={{ marginBottom: '12px' }}>
+                        <label className="file-label" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <LuUpload size={16} /> Upload New Logo (PNG, JPG, WEBP, SVG)
+                        </label>
+                        <input
+                          type="file"
+                          accept="image/*,.svg"
+                          onChange={(e) => handleLogoFileSelect(e.target.files?.[0])}
+                        />
+                        {logoFile && (
+                          <small style={{ color: '#E491C9', display: 'block', marginTop: '6px' }}>
+                            Selected: {logoFile.name}
+                          </small>
+                        )}
+                      </div>
+
+                      <div className="divider-or">
+                        <span className="line"></span>
+                        <span className="text">OR</span>
+                        <span className="line"></span>
+                      </div>
+
+                      <div className="input-stack">
+                        <label>Direct Logo Image URL</label>
+                        <input
+                          type="text"
+                          className="modal-form-input"
+                          placeholder="https://example.com/logo.png"
+                          value={logoState.url || ''}
+                          onChange={(e) => {
+                            setLogoState({ ...logoState, url: e.target.value });
+                            setLogoFile(null);
+                            setLogoPreviewUrl('');
+                          }}
+                        />
+                      </div>
+
+                      <div className="input-stack" style={{ marginTop: '14px' }}>
+                        <label>Browser Tab Favicon (Optional)</label>
+                        <input
+                          type="text"
+                          className="modal-form-input"
+                          placeholder="Leave blank to use main logo as favicon"
+                          value={logoState.faviconUrl || ''}
+                          onChange={(e) => {
+                            setLogoState({ ...logoState, faviconUrl: e.target.value });
+                            setFaviconFile(null);
+                            setFaviconPreviewUrl('');
+                          }}
+                        />
+                        <input
+                          type="file"
+                          accept="image/*,.ico,.svg"
+                          style={{ marginTop: '8px', fontSize: '0.85rem', color: '#ccc' }}
+                          onChange={(e) => handleFaviconFileSelect(e.target.files?.[0])}
+                        />
+                        {(faviconPreviewUrl || logoState.faviconUrl) && (
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '8px' }}>
+                            <img
+                              src={resolveMediaUrl(faviconPreviewUrl || logoState.faviconUrl)}
+                              alt="Favicon preview"
+                              style={{ width: '24px', height: '24px', objectFit: 'contain', borderRadius: '4px' }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLogoState({ ...logoState, faviconUrl: '' });
+                                setFaviconFile(null);
+                                setFaviconPreviewUrl('');
+                              }}
+                              style={{
+                                background: 'rgba(231,76,60,0.15)',
+                                border: '1px solid rgba(231,76,60,0.4)',
+                                color: '#ff6b6b',
+                                borderRadius: '6px',
+                                padding: '2px 8px',
+                                fontSize: '0.75rem',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Clear Favicon
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Live Multi-Context Previews */}
+                    <div style={{ marginTop: '18px' }}>
+                      <label className="preview-label" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '10px' }}>
+                        <LuEye size={15} /> Live Brand Previews
+                      </label>
+
+                      {/* Dark Navbar Preview */}
+                      <div
+                        style={{
+                          background: 'rgba(15, 10, 26, 0.92)',
+                          border: '1px solid rgba(228,145,201,0.25)',
+                          borderRadius: '12px',
+                          padding: '14px 18px',
+                          marginBottom: '10px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          {(logoPreviewUrl || logoState.url) && (
+                            <img
+                              src={resolveMediaUrl(logoPreviewUrl || logoState.url)}
+                              alt={logoState.altText || 'Logo'}
+                              style={{
+                                width: `${logoState.size || 44}px`,
+                                height: `${logoState.size || 44}px`,
+                                objectFit: logoState.objectFit || 'cover',
+                                borderRadius: getLogoBorderRadius(logoState),
+                              }}
+                            />
+                          )}
+                          {logoState.showBrandText !== false && (
+                            <div>
+                              <div style={{ color: 'var(--brand-pink)', fontWeight: 800, fontSize: '1.15rem', lineHeight: 1.1 }}>
+                                {logoState.brandName || 'RUH'}
+                              </div>
+                              <div style={{ color: 'rgba(255,255,255,0.72)', fontSize: '0.75rem', letterSpacing: '1px' }}>
+                                {logoState.brandSubtext || 'Dance Production'}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                        <span style={{ fontSize: '0.7rem', color: 'rgba(255,255,255,0.45)', textTransform: 'uppercase' }}>
+                          Navbar Preview
+                        </span>
+                      </div>
+
+                      {/* Light Background Preview */}
+                      <div
+                        style={{
+                          background: '#f8f5fb',
+                          border: '1px solid rgba(228,145,201,0.25)',
+                          borderRadius: '12px',
+                          padding: '14px 18px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                          {(logoPreviewUrl || logoState.url) && (
+                            <img
+                              src={resolveMediaUrl(logoPreviewUrl || logoState.url)}
+                              alt={logoState.altText || 'Logo'}
+                              style={{
+                                width: `${logoState.size || 44}px`,
+                                height: `${logoState.size || 44}px`,
+                                objectFit: logoState.objectFit || 'cover',
+                                borderRadius: getLogoBorderRadius(logoState),
+                              }}
+                            />
+                          )}
+                          {logoState.showBrandText !== false && (
+                            <div>
+                              <div style={{ color: '#4B0082', fontWeight: 800, fontSize: '1.15rem', lineHeight: 1.1 }}>
+                                {logoState.brandName || 'RUH'}
+                              </div>
+                              <div style={{ color: '#722F37', fontSize: '0.75rem', letterSpacing: '1px' }}>
+                                {logoState.brandSubtext || 'Dance Production'}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                        <span style={{ fontSize: '0.7rem', color: '#6b5b7b', textTransform: 'uppercase' }}>
+                          Light Preview
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                {/* Right Column: Edit Brand Text, Shape, Size, Fit & Placements */}
+                <section className="management-card-premium gallery-config-card">
+                  <div className="section-header-flex">
+                    <div className="title-stack">
+                      <h3>Edit Logo & Brand Appearance</h3>
+                      <span className="subtitle">Customize typography, shape, sizing & where logos appear</span>
+                    </div>
+                  </div>
+
+                  <div className="card-body-content" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                      <div className="input-stack">
+                        <label>Brand Name</label>
+                        <input
+                          type="text"
+                          className="modal-form-input"
+                          value={logoState.brandName || ''}
+                          onChange={(e) => setLogoState({ ...logoState, brandName: e.target.value })}
+                          placeholder="RUH"
+                        />
+                      </div>
+                      <div className="input-stack">
+                        <label>Brand Subtext</label>
+                        <input
+                          type="text"
+                          className="modal-form-input"
+                          value={logoState.brandSubtext || ''}
+                          onChange={(e) => setLogoState({ ...logoState, brandSubtext: e.target.value })}
+                          placeholder="Dance Production"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="input-stack">
+                      <label>Logo Alt Text (Accessibility & SEO)</label>
+                      <input
+                        type="text"
+                        className="modal-form-input"
+                        value={logoState.altText || ''}
+                        onChange={(e) => setLogoState({ ...logoState, altText: e.target.value })}
+                        placeholder="RUH Dance Production Logo"
+                      />
+                    </div>
+
+                    {/* Shape Selector */}
+                    <div className="input-stack">
+                      <label>Logo Shape</label>
+                      <div style={{ display: 'flex', gap: '10px', marginTop: '4px' }}>
+                        {[
+                          { id: 'square', label: 'Square' },
+                          { id: 'rounded', label: 'Rounded' },
+                          { id: 'circle', label: 'Circle' },
+                        ].map((opt) => {
+                          const active = logoState.shape === opt.id;
+                          return (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => setLogoState({ ...logoState, shape: opt.id })}
+                              style={{
+                                flex: 1,
+                                padding: '8px 12px',
+                                borderRadius: '8px',
+                                border: active ? '1px solid #E491C9' : '1px solid rgba(255,255,255,0.12)',
+                                background: active ? 'rgba(228,145,201,0.2)' : 'rgba(255,255,255,0.04)',
+                                color: active ? '#fff' : '#bbb',
+                                fontWeight: active ? 700 : 500,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {opt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {logoState.shape === 'rounded' && (
+                      <div className="input-stack">
+                        <label>Corner Radius: {logoState.borderRadius ?? 8}px</label>
+                        <input
+                          type="range"
+                          min="0"
+                          max="32"
+                          value={logoState.borderRadius ?? 8}
+                          onChange={(e) => setLogoState({ ...logoState, borderRadius: Number(e.target.value) })}
+                        />
+                      </div>
+                    )}
+
+                    <div className="input-stack">
+                      <label>Header Logo Size: {logoState.size || 44}px</label>
+                      <input
+                        type="range"
+                        min="28"
+                        max="80"
+                        value={logoState.size || 44}
+                        onChange={(e) => setLogoState({ ...logoState, size: Number(e.target.value) })}
+                      />
+                    </div>
+
+                    {/* Image Fit */}
+                    <div className="input-stack">
+                      <label>Image Fit</label>
+                      <div style={{ display: 'flex', gap: '10px', marginTop: '4px' }}>
+                        {[
+                          { id: 'cover', label: 'Cover (Fill Frame)' },
+                          { id: 'contain', label: 'Contain (Full Logo)' },
+                        ].map((fitOpt) => {
+                          const active = (logoState.objectFit || 'cover') === fitOpt.id;
+                          return (
+                            <button
+                              key={fitOpt.id}
+                              type="button"
+                              onClick={() => setLogoState({ ...logoState, objectFit: fitOpt.id })}
+                              style={{
+                                flex: 1,
+                                padding: '8px 12px',
+                                borderRadius: '8px',
+                                border: active ? '1px solid #E491C9' : '1px solid rgba(255,255,255,0.12)',
+                                background: active ? 'rgba(228,145,201,0.2)' : 'rgba(255,255,255,0.04)',
+                                color: active ? '#fff' : '#bbb',
+                                fontWeight: active ? 700 : 500,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {fitOpt.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Visibility Checkboxes */}
+                    <div
+                      style={{
+                        background: 'rgba(0,0,0,0.22)',
+                        padding: '14px',
+                        borderRadius: '10px',
+                        border: '1px solid rgba(255,255,255,0.08)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '10px',
+                      }}
+                    >
+                      <label style={{ color: '#E491C9', fontWeight: 600, fontSize: '0.85rem', margin: 0 }}>
+                        Logo Placements & Display
+                      </label>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#eee', cursor: 'pointer', margin: 0 }}>
+                        <input
+                          type="checkbox"
+                          checked={logoState.showBrandText !== false}
+                          onChange={(e) => setLogoState({ ...logoState, showBrandText: e.target.checked })}
+                        />
+                        Show Brand Name & Subtext next to Logo in Navbar
+                      </label>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#eee', cursor: 'pointer', margin: 0 }}>
+                        <input
+                          type="checkbox"
+                          checked={logoState.showInLoader !== false}
+                          onChange={(e) => setLogoState({ ...logoState, showInLoader: e.target.checked })}
+                        />
+                        Show Logo in Page Loading Screen
+                      </label>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#eee', cursor: 'pointer', margin: 0 }}>
+                        <input
+                          type="checkbox"
+                          checked={logoState.showInAdminSidebar !== false}
+                          onChange={(e) => setLogoState({ ...logoState, showInAdminSidebar: e.target.checked })}
+                        />
+                        Show Logo in Admin Sidebar
+                      </label>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginTop: '6px' }}>
+                      <button type="submit" className="save-btn-premium" style={{ flex: 2, minWidth: '200px' }} disabled={isSavingLogo}>
+                        <LuSave size={16} style={{ marginRight: '6px' }} />
+                        {isSavingLogo
+                          ? (logoUploadProgress > 0 && logoUploadProgress < 100
+                              ? `Uploading... ${logoUploadProgress}%`
+                              : 'Saving Logo...')
+                          : 'Save Logo Settings'}
+                      </button>
+                      <button
+                        type="button"
+                        className="save-btn-premium"
+                        style={{ flex: 1, minWidth: '150px', background: 'rgba(255, 255, 255, 0.05)', border: '1px solid rgba(255, 255, 255, 0.1)', color: 'white' }}
+                        onClick={handleResetLogo}
+                      >
+                        <LuRotateCcw size={15} style={{ marginRight: '6px' }} /> Reset to Default
+                      </button>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </form>
           </div>
         )}
 
