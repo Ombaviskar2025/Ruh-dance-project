@@ -6,6 +6,8 @@ const bcrypt = require('bcryptjs');
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+const compression = require('compression');
+const { publicCache } = require('./middleware/publicCache');
 
 // 2. Import Routes
 const inquiryRoutes = require('./routes/inquiryRoutes');
@@ -39,17 +41,25 @@ app.use((req, res, next) => {
   next();
 });
 
-// Lightweight in-memory rate limiter for auth endpoints
+// Lightweight in-memory rate limiter for auth endpoints (with cleanup & shared-Wi-Fi friendly keying)
 const authRateMap = new Map();
 const authRateLimiter = (req, res, next) => {
   const ip = req.ip || req.connection?.remoteAddress || 'unknown';
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  const key = email ? `${ip}:${email}` : ip;
+  const maxRequests = email ? 15 : 150;
   const now = Date.now();
   const windowMs = 15 * 60 * 1000;
-  const maxRequests = 30;
-  const entry = authRateMap.get(ip);
 
+  if (authRateMap.size > 1000) {
+    for (const [k, v] of authRateMap.entries()) {
+      if (now > v.resetAt) authRateMap.delete(k);
+    }
+  }
+
+  const entry = authRateMap.get(key);
   if (!entry || now > entry.resetAt) {
-    authRateMap.set(ip, { count: 1, resetAt: now + windowMs });
+    authRateMap.set(key, { count: 1, resetAt: now + windowMs });
     return next();
   }
   entry.count += 1;
@@ -101,6 +111,7 @@ const corsOptions = {
 
 // Apply CORS before all routes so both normal responses and error responses include CORS headers
 app.use(cors(corsOptions));
+app.use(compression());
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -112,29 +123,34 @@ if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
-// Serve uploaded files as static assets
-app.use('/uploads', express.static(uploadsDir));
+// Serve uploaded files as static assets with caching
+app.use('/uploads', express.static(uploadsDir, { maxAge: '1d' }));
 
 // 5. Use the routes
 app.use('/api/auth/login', authRateLimiter);
 app.use('/api/auth/forgot-password', authRateLimiter);
 app.use('/api/inquiries', inquiryRoutes);
 app.use('/api/auth', authRoutes);
-app.use('/api/styles', styleRoutes);
-app.use('/api/productions', productionRoutes);
-app.use('/api/events', eventRoutes);
+app.use('/api/styles', publicCache('/api/styles'), styleRoutes);
+app.use('/api/productions', publicCache('/api/productions'), productionRoutes);
+app.use('/api/events', publicCache('/api/events'), eventRoutes);
 app.use('/api/classes', classRoutes);
 app.use('/api/finance', financeRoutes);
 app.use('/api/dmt-bookings', dmtRoutes);
-app.use('/api/gurus', guruRoutes);
-app.use('/api/settings', settingsRoutes);
-app.use('/api/signatures', signatureRoutes);
-app.use('/api/gallery', galleryRoutes);
-app.use('/api/testimonials', testimonialRoutes);
+app.use('/api/gurus', publicCache('/api/gurus'), guruRoutes);
+app.use('/api/settings', publicCache('/api/settings', 120 * 1000), settingsRoutes);
+app.use('/api/signatures', publicCache('/api/signatures'), signatureRoutes);
+app.use('/api/gallery', publicCache('/api/gallery'), galleryRoutes);
+app.use('/api/testimonials', publicCache('/api/testimonials'), testimonialRoutes);
 app.use('/api/media', mediaRoutes);
 
-// 6. Connect to MongoDB
-mongoose.connect(process.env.MONGO_URI)
+// 6. Connect to MongoDB with tuned connection pool
+mongoose.connect(process.env.MONGO_URI, {
+  maxPoolSize: 50,
+  minPoolSize: 5,
+  serverSelectionTimeoutMS: 5000,
+  socketTimeoutMS: 45000,
+})
   .then(async () => {
     console.log("✅ MongoDB Connected Successfully");
 
@@ -162,7 +178,15 @@ mongoose.connect(process.env.MONGO_URI)
   })
   .catch(err => console.log("❌ MongoDB Connection Error: ", err));
 
-// 7. Basic Test Route
+// 7. Health & Basic Test Routes
+app.get('/api/health', (req, res) => {
+  res.status(200).json({
+    ok: true,
+    dbReady: mongoose.connection.readyState === 1,
+    uptime: Math.round(process.uptime()),
+  });
+});
+
 app.get('/', (req, res) => {
     res.send("Ruh Dance Production API v1.4 - Media Upload Fix Live");
 });
