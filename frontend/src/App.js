@@ -75,6 +75,7 @@ function App() {
       }
       const cachedTypo = JSON.parse(localStorage.getItem('ruh_typography') || 'null');
       if (cachedTypo) applyTypographyVars(cachedTypo);
+      applyLogoSideEffects(getCachedLogoSettings());
     } catch (e) {}
 
     const fetchAndApplyTheme = async () => {

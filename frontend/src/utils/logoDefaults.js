@@ -57,13 +57,26 @@ export const applyLogoSideEffects = (rawLogo) => {
     localStorage.setItem('ruh_logo', JSON.stringify(merged));
   } catch (e) {}
 
-  // Update browser tab favicon if faviconUrl or logo url is provided
-  const iconHref = resolveMediaUrl(merged.faviconUrl || merged.url);
-  if (iconHref && typeof document !== 'undefined') {
-    const iconLink = document.querySelector("link[rel~='icon']");
-    if (iconLink) iconLink.href = iconHref;
-    const appleLink = document.querySelector("link[rel='apple-touch-icon']");
-    if (appleLink) appleLink.href = iconHref;
+  if (typeof document !== 'undefined') {
+    const titleText = [merged.brandName, merged.brandSubtext].filter(Boolean).join(' ').trim();
+    if (titleText) {
+      document.title = titleText;
+    }
+
+    // Update browser tab favicon if faviconUrl or logo url is provided
+    const iconHref = resolveMediaUrl(merged.faviconUrl || merged.url);
+    if (iconHref) {
+      let iconLink = document.querySelector("link[rel~='icon']");
+      if (!iconLink) {
+        iconLink = document.createElement('link');
+        iconLink.rel = 'icon';
+        document.head.appendChild(iconLink);
+      }
+      iconLink.href = iconHref;
+
+      const appleLink = document.querySelector("link[rel='apple-touch-icon']");
+      if (appleLink) appleLink.href = iconHref;
+    }
   }
 
   if (typeof window !== 'undefined') {
