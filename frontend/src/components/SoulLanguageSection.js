@@ -1,5 +1,5 @@
 import React from 'react';
-import soulDancerImg from '../assets/soul-dancer.webp';
+import soulDancerImg from '../assets/soul-dancer.png';
 import { DEFAULT_MASTER_PAGE } from '../utils/masterPageDefaults';
 import { resolveMediaUrl } from '../utils/media';
 import InlineEditableText from './InlineEditableText';
