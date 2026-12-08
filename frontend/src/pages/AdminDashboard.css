@@ -1882,3 +1882,65 @@ input[type="file"]::file-selector-button:hover {
 .admin-container .management-table th {
   color: var(--typo-h3, var(--brand-pink));
 }
+
+/* Global Admin Inputs, Textareas, Selects, Placeholders & Modals */
+.admin-container h1,
+.admin-container h2 {
+  color: var(--typo-h1-fallback, var(--typo-h2, var(--brand-pink)));
+}
+
+.admin-container h3,
+.admin-container h4,
+.admin-container h5,
+.admin-container h6 {
+  color: var(--typo-h3, var(--brand-pink));
+}
+
+.admin-container p,
+.admin-container label,
+.admin-container .helper-text,
+.admin-container .stat-card-item p,
+.PROD-MODAL-CONTENT label,
+.PROD-MODAL-UPLOAD label,
+.modal-content label {
+  color: var(--typo-body, #e8e0f0) !important;
+}
+
+.admin-container .stat-card-item h3 {
+  color: var(--typo-body-muted, #b3a6c4) !important;
+}
+
+.admin-container input:not([type="color"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.admin-container textarea,
+.admin-container select,
+.PROD-MODAL-FORM input:not([type="file"]),
+.PROD-MODAL-FORM textarea,
+.PROD-MODAL-FORM select,
+.modal-content input:not([type="color"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.modal-content textarea,
+.modal-content select {
+  color: var(--typo-body, #ffffff) !important;
+  background: color-mix(in srgb, var(--light-purple, #d8bfd8) 18%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--typo-body, #5b1d26) 28%, transparent) !important;
+}
+
+.admin-container input::placeholder,
+.admin-container textarea::placeholder,
+.PROD-MODAL-FORM input::placeholder,
+.PROD-MODAL-FORM textarea::placeholder,
+.modal-content input::placeholder,
+.modal-content textarea::placeholder {
+  color: var(--typo-body-muted, #795b69) !important;
+  opacity: 0.85 !important;
+}
+
+.admin-container input[type="file"],
+.PROD-MODAL-UPLOAD input[type="file"],
+.modal-content input[type="file"] {
+  color: var(--typo-body, #5b1d26) !important;
+}
+
+.PROD-MODAL-TITLE,
+.modal-content .modal-title {
+  color: var(--typo-h1-fallback, var(--typo-h2, var(--brand-pink))) !important;
+}
