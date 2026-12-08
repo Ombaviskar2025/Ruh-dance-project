@@ -88,7 +88,7 @@ const ComparisonSection = ({ content, isEditable = false, onFieldChange, onCompa
               />
             </div>
             <div className="comparison-cell col-other">
-              {item.other ? <LuCheck className="icon-check" style={{color: 'rgba(255,255,255,0.4)'}} /> : <LuX className="icon-cross" />}
+              {item.other ? <LuCheck className="icon-check" /> : <LuX className="icon-cross" />}
             </div>
             <div className="comparison-cell col-ruh">
               {item.ruh ? <LuCheck className="icon-check" /> : <LuX className="icon-cross" />}
