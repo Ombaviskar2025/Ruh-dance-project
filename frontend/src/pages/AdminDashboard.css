@@ -1847,3 +1847,38 @@ input[type="file"]::file-selector-button:hover {
     padding-bottom: 8px;
   }
 }
+
+/* ---- Admin Dashboard Theme & Typography Sync ---- */
+.admin-container .dashboard-header h2,
+.admin-container .section-header-flex h3,
+.admin-container .management-card-premium h3,
+.admin-container .management-card-full h3 {
+  color: var(--typo-h2, var(--brand-pink)) !important;
+  font-family: var(--font-display, inherit);
+}
+
+.admin-container .settings-group h6 {
+  color: var(--typo-h3, var(--brand-pink)) !important;
+}
+
+.admin-container .settings-group label {
+  color: var(--typo-body, #ddd) !important;
+}
+
+.admin-container .settings-group span:not(.master-unsaved-pill):not(.master-saved-pill) {
+  color: var(--typo-body-muted, #aaa) !important;
+}
+
+.admin-container .settings-group input[type="text"] {
+  color: var(--typo-body, #fff) !important;
+  background: color-mix(in srgb, var(--dark-navy, #15173d) 65%, transparent) !important;
+  border-color: color-mix(in srgb, var(--brand-pink, #e491c9) 35%, transparent) !important;
+}
+
+.admin-container .management-table td {
+  color: var(--typo-body, var(--light-gray));
+}
+
+.admin-container .management-table th {
+  color: var(--typo-h3, var(--brand-pink));
+}

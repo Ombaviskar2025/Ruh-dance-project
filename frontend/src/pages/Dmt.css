@@ -657,26 +657,76 @@
 
 /* ---- RUH Typography System Overrides ---- */
 .dmt-page {
-  font-family: 'DM Sans', 'Inter', 'Segoe UI', sans-serif !important;
+  font-family: var(--font-body, 'DM Sans', 'Inter', 'Segoe UI', sans-serif) !important;
+  color: var(--typo-body, var(--light-gray)) !important;
 }
 
 .dmt-eyebrow {
-  font-family: 'DM Sans', system-ui, sans-serif !important;
+  font-family: var(--font-body, 'DM Sans', system-ui, sans-serif) !important;
   font-size: 0.65rem !important;
   letter-spacing: 0.18em !important;
   font-weight: 700 !important;
+  color: var(--typo-accent, var(--brand-pink)) !important;
 }
 
 .dmt-hero-title {
-  font-family: 'Cormorant Garamond', 'Playfair Display', serif !important;
+  font-family: var(--font-display, 'Cormorant Garamond', 'Playfair Display', serif) !important;
   font-weight: 600 !important;
   letter-spacing: -0.02em !important;
+  color: var(--typo-h1-fallback, #fff) !important;
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  -webkit-text-fill-color: currentColor !important;
 }
 
 .dmt-hero-quote {
-  font-family: 'Cormorant Garamond', 'Playfair Display', serif !important;
+  font-family: var(--font-display, 'Cormorant Garamond', 'Playfair Display', serif) !important;
   font-size: 1.25rem !important;
   font-weight: 400 !important;
   line-height: 1.75 !important;
-  color: rgba(232, 224, 240, 0.65) !important;
+  color: var(--typo-body-muted, rgba(232, 224, 240, 0.65)) !important;
+}
+
+.dmt-section-title {
+  font-family: var(--font-display, 'Playfair Display', serif) !important;
+  color: var(--typo-h2, #ffffff) !important;
+}
+
+.dmt-body-text {
+  font-family: var(--font-body, 'DM Sans', sans-serif) !important;
+  color: var(--typo-body, rgba(241, 233, 233, 0.72)) !important;
+}
+
+.dmt-stat-num {
+  color: var(--typo-h1-fallback, var(--brand-pink)) !important;
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+
+.dmt-stat span:last-child {
+  color: var(--typo-body-muted, rgba(255,255,255,0.5)) !important;
+}
+
+.dmt-benefit-title {
+  font-family: var(--font-subheading, var(--font-display)) !important;
+  color: var(--typo-h3, var(--brand-pink)) !important;
+}
+
+.dmt-benefit-desc {
+  color: var(--typo-body, rgba(255,255,255,0.6)) !important;
+}
+
+.dmt-format-card h3 {
+  font-family: var(--font-subheading, var(--font-display)) !important;
+  color: var(--typo-h3, var(--brand-pink)) !important;
+}
+
+.dmt-format-card p {
+  color: var(--typo-body, rgba(255,255,255,0.65)) !important;
+}
+
+.dmt-format-btn {
+  color: var(--typo-body, var(--brand-pink)) !important;
+  border-color: var(--typo-accent, rgba(228,145,201,0.4)) !important;
 }
