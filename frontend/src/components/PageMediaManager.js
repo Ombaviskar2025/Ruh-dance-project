@@ -292,7 +292,13 @@ const PageMediaManager = ({ media = [], onChange, title = 'Photos & Videos' }) =
                     disabled={idx === 0}
                     onClick={() => handleMove(idx, -1)}
                     title="Move Left / Up"
-                    style={{ flex: 1, padding: '4px 6px', fontSize: '0.75rem' }}
+                    style={{
+                      flex: 1,
+                      padding: '4px 6px',
+                      fontSize: '0.75rem',
+                      opacity: idx === 0 ? 0.4 : 1,
+                      cursor: idx === 0 ? 'not-allowed' : 'pointer'
+                    }}
                   >
                     ← Move Up
                   </button>
@@ -302,7 +308,13 @@ const PageMediaManager = ({ media = [], onChange, title = 'Photos & Videos' }) =
                     disabled={idx === items.length - 1}
                     onClick={() => handleMove(idx, 1)}
                     title="Move Right / Down"
-                    style={{ flex: 1, padding: '4px 6px', fontSize: '0.75rem' }}
+                    style={{
+                      flex: 1,
+                      padding: '4px 6px',
+                      fontSize: '0.75rem',
+                      opacity: idx === items.length - 1 ? 0.4 : 1,
+                      cursor: idx === items.length - 1 ? 'not-allowed' : 'pointer'
+                    }}
                   >
                     Move Down →
                   </button>
