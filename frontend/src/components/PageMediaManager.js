@@ -30,26 +30,50 @@ const PageMediaManager = ({ media = [], onChange, title = 'Photos & Videos' }) =
     setUploadError('');
     try {
       const token = localStorage.getItem('token');
+      const headers = token ? { Authorization: `Bearer ${token}` } : {};
       const formData = new FormData();
       formData.append('media', file);
 
-      const res = await axios.post(`${API_BASE}/api/settings/upload-media`, formData, {
-        headers: {
-          ...(token ? { Authorization: `Bearer ${token}` } : {})
-        },
-        timeout: 120000
-      });
+      let uploadedUrl = '';
+      let uploadedType = file.type.startsWith('video/') ? 'video' : 'image';
 
-      if (res.data?.success && res.data?.url) {
+      try {
+        const res = await axios.post(`${API_BASE}/api/settings/upload-media`, formData, {
+          headers,
+          timeout: 120000
+        });
+        if (res.data?.success && res.data?.url) {
+          uploadedUrl = res.data.url;
+          uploadedType = res.data.mediaType || uploadedType;
+        }
+      } catch (primaryErr) {
+        if (primaryErr.response?.status === 404) {
+          const fallbackData = new FormData();
+          fallbackData.append('title', caption.trim() || file.name || 'Page Media');
+          fallbackData.append('description', caption.trim() || '');
+          fallbackData.append('type', uploadedType === 'video' ? 'video' : 'photo');
+          fallbackData.append('media', file);
+
+          const fallbackRes = await axios.post(`${API_BASE}/api/gallery`, fallbackData, {
+            headers,
+            timeout: 120000
+          });
+          uploadedUrl = fallbackRes.data?.data?.mediaUrl || fallbackRes.data?.url || '';
+        } else {
+          throw primaryErr;
+        }
+      }
+
+      if (uploadedUrl) {
         const nextItem = {
-          url: res.data.url,
-          mediaType: res.data.mediaType || (file.type.startsWith('video/') ? 'video' : 'image'),
+          url: uploadedUrl,
+          mediaType: uploadedType,
           caption: caption.trim()
         };
         onChange([...items, nextItem]);
         setCaption('');
       } else {
-        setUploadError(res.data?.message || 'Upload failed. Please try again.');
+        setUploadError('Upload failed. Please try again.');
       }
     } catch (err) {
       setUploadError(

@@ -3903,17 +3903,42 @@ const AdminDashboard = () => {
                               if (!file) return;
                               try {
                                 const token = localStorage.getItem('token');
+                                const headers = token ? { Authorization: `Bearer ${token}` } : {};
                                 const fd = new FormData();
                                 fd.append('media', file);
-                                const res = await axios.post('https://ruh-dance-project.onrender.com/api/settings/upload-media', fd, {
-                                  headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-                                  timeout: 120000
-                                });
-                                if (res.data?.success && res.data?.url) {
+                                const isVid = file.type.startsWith('video/');
+                                let uploadedUrl = '';
+                                let uploadedType = isVid ? 'video' : 'image';
+                                try {
+                                  const res = await axios.post('https://ruh-dance-project.onrender.com/api/settings/upload-media', fd, {
+                                    headers,
+                                    timeout: 120000
+                                  });
+                                  if (res.data?.success && res.data?.url) {
+                                    uploadedUrl = res.data.url;
+                                    uploadedType = res.data.mediaType || uploadedType;
+                                  }
+                                } catch (primaryErr) {
+                                  if (primaryErr.response?.status === 404) {
+                                    const fallbackFd = new FormData();
+                                    fallbackFd.append('title', file.name || 'DMT Background');
+                                    fallbackFd.append('description', 'DMT Hero Background');
+                                    fallbackFd.append('type', isVid ? 'video' : 'photo');
+                                    fallbackFd.append('media', file);
+                                    const fallbackRes = await axios.post('https://ruh-dance-project.onrender.com/api/gallery', fallbackFd, {
+                                      headers,
+                                      timeout: 120000
+                                    });
+                                    uploadedUrl = fallbackRes.data?.data?.mediaUrl || fallbackRes.data?.url || '';
+                                  } else {
+                                    throw primaryErr;
+                                  }
+                                }
+                                if (uploadedUrl) {
                                   setDmtPageState((prev) => ({
                                     ...prev,
-                                    heroBackgroundUrl: res.data.url,
-                                    heroBackgroundType: res.data.mediaType || (file.type.startsWith('video/') ? 'video' : 'image')
+                                    heroBackgroundUrl: uploadedUrl,
+                                    heroBackgroundType: uploadedType
                                   }));
                                 }
                               } catch (err) {
