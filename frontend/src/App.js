@@ -1,6 +1,24 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import axios from 'axios';
+
+// Global 401 handler: clear expired/invalid token and prompt re-login
+axios.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status;
+    const msg = String(error.response?.data?.message || '').toLowerCase();
+    if (status === 401 && (msg.includes('token') || msg.includes('authorized'))) {
+      if (localStorage.getItem('token')) {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+        alert('Your login session has expired. Please log in again.');
+        window.location.href = window.location.pathname.includes('admin') ? '/admin-login' : '/';
+      }
+    }
+    return Promise.reject(error);
+  }
+);
 import LoginModal from './components/LoginModal';
 import ProtectedRoute from './components/ProtectedRoute';
 import './App.css';
