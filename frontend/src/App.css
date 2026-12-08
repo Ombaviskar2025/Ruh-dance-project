@@ -783,6 +783,10 @@
   line-height: 1.2;
 }
 
+h2.hero-title-modern {
+  color: var(--typo-h2, var(--typo-h1-fallback, var(--brand-pink)));
+}
+
 @keyframes shimmerText {
   to {
     background-position: 300% center;

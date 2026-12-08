@@ -248,7 +248,7 @@ p,
    ============================================================ */
 strong, b {
   font-weight: 700;
-  color: var(--typo-strong);
+  color: var(--typo-body);
 }
 
 em, i {

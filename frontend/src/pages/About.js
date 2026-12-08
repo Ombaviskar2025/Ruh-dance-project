@@ -18,18 +18,18 @@ const About = () => {
       {/* Vision & Mission Grid */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '40px', maxWidth: '1000px', margin: '0 auto' }}>
         <div className="glass-hero-panel" style={{ padding: '40px' }}>
-          <h3 style={{ color: 'var(--brand-pink)', fontSize: '1.8rem', marginBottom: '15px' }}>Our Vision</h3>
-          <p style={{ color: 'var(--light-gray)', lineHeight: '1.6' }}>To become a global sanctuary where dance is recognized as a primary tool for artistic expression and mental well-being.</p>
+          <h3 style={{ color: 'var(--typo-h3, var(--brand-pink))', fontFamily: 'var(--font-subheading, var(--font-display))', fontSize: '1.8rem', marginBottom: '15px' }}>Our Vision</h3>
+          <p style={{ color: 'var(--typo-body, var(--light-gray))', lineHeight: '1.6' }}>To become a global sanctuary where dance is recognized as a primary tool for artistic expression and mental well-being.</p>
         </div>
         <div className="glass-hero-panel" style={{ padding: '40px' }}>
-          <h3 style={{ color: 'var(--brand-pink)', fontSize: '1.8rem', marginBottom: '15px' }}>Our Mission</h3>
-          <p style={{ color: 'var(--light-gray)', lineHeight: '1.6' }}>Empowering dancers through Dance Movement Therapy (DMT) and world-class production standards to tell stories that matter.</p>
+          <h3 style={{ color: 'var(--typo-h3, var(--brand-pink))', fontFamily: 'var(--font-subheading, var(--font-display))', fontSize: '1.8rem', marginBottom: '15px' }}>Our Mission</h3>
+          <p style={{ color: 'var(--typo-body, var(--light-gray))', lineHeight: '1.6' }}>Empowering dancers through Dance Movement Therapy (DMT) and world-class production standards to tell stories that matter.</p>
         </div>
       </div>
 
       {/* Artistic Values */}
       <section style={{ marginTop: '80px', textAlign: 'center' }}>
-        <h3 style={{ color: 'var(--brand-pink)', fontSize: '2.2rem' }}>Our Core Values</h3>
+        <h2 style={{ color: 'var(--typo-h2, var(--brand-pink))', fontFamily: 'var(--font-display)', fontSize: '2.2rem' }}>Our Core Values</h2>
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: '30px', flexWrap: 'wrap', gap: '20px' }}>
           <div className="glass-hero-panel" style={{ padding: '15px 30px', borderRadius: '50px' }}><strong>Authenticity</strong></div>
           <div className="glass-hero-panel" style={{ padding: '15px 30px', borderRadius: '50px' }}><strong>Inclusivity</strong></div>

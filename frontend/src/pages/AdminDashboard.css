@@ -138,7 +138,7 @@
   display: flex;
   align-items: center;
   padding: 11px 16px;
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--typo-body, rgba(255, 255, 255, 0.78));
   text-decoration: none;
   font-size: 0.88rem;
   font-weight: 500;
@@ -152,14 +152,14 @@
 
 .nav-item:hover {
   background: rgba(228, 145, 201, 0.08);
-  color: #ffffff;
+  color: var(--typo-h2, #ffffff);
   border-color: rgba(228, 145, 201, 0.18);
   transform: translateX(3px);
 }
 
 .nav-item.active {
   background: linear-gradient(90deg, rgba(143, 36, 143, 0.28) 0%, rgba(228, 145, 201, 0.12) 100%);
-  color: #ffffff;
+  color: var(--typo-h2, #ffffff);
   border: 1px solid rgba(228, 145, 201, 0.35);
   font-weight: 600;
   box-shadow: 0 4px 15px rgba(152, 37, 152, 0.2);

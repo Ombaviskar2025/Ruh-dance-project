@@ -1514,10 +1514,10 @@ const AdminDashboard = () => {
                 <div className="ru-logo-placeholder">RU</div>
               )}
               <div>
-                <h2 style={{ color: 'var(--brand-pink)', margin: 0, fontSize: '18px', fontWeight: '800' }}>
+                <h2 style={{ color: 'var(--typo-h2, var(--brand-pink))', fontFamily: 'var(--font-display)', margin: 0, fontSize: '18px', fontWeight: '800' }}>
                   {logoState.brandName || 'RUH'}
                 </h2>
-                <p style={{ margin: 0, fontSize: '10px', letterSpacing: '2px', color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase' }}>
+                <p style={{ margin: 0, fontSize: '10px', letterSpacing: '2px', color: 'var(--typo-body-muted, rgba(255,255,255,0.6))', textTransform: 'uppercase' }}>
                   {logoState.brandSubtext || 'DANCE STUDIO'}
                 </p>
               </div>

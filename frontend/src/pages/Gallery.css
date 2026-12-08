@@ -193,10 +193,10 @@
 }
 
 .gallery-category-title {
-  font-family: 'Cormorant Garamond', 'Playfair Display', serif !important;
+  font-family: var(--font-display, 'Cormorant Garamond', 'Playfair Display', serif) !important;
   font-size: clamp(1.6rem, 3vw, 2.2rem) !important;
   font-weight: 600 !important;
-  color: var(--brand-pink) !important;
+  color: var(--typo-h2, var(--brand-pink)) !important;
   margin: 0 !important;
   white-space: nowrap;
 }
