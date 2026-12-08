@@ -1,6 +1,19 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import axios from 'axios';
+import LoginModal from './components/LoginModal';
+import ProtectedRoute from './components/ProtectedRoute';
+import './App.css';
+import { LuLayoutGrid, LuLogOut, LuMenu, LuX } from "react-icons/lu";
+import PageLoader from './components/PageLoader';
+import { resolveMediaUrl } from './utils/media';
+import {
+  getCachedLogoSettings,
+  getLogoBorderRadius,
+  applyLogoSideEffects,
+} from './utils/logoDefaults';
+import { cacheMasterPage } from './utils/masterPageDefaults';
+import { cacheAboutPage } from './utils/aboutPageDefaults';
 
 // Global 401 handler: clear expired/invalid token and prompt re-login
 axios.interceptors.response.use(
@@ -19,19 +32,6 @@ axios.interceptors.response.use(
     return Promise.reject(error);
   }
 );
-import LoginModal from './components/LoginModal';
-import ProtectedRoute from './components/ProtectedRoute';
-import './App.css';
-import { LuLayoutGrid, LuLogOut, LuMenu, LuX } from "react-icons/lu";
-import PageLoader from './components/PageLoader';
-import { resolveMediaUrl } from './utils/media';
-import {
-  getCachedLogoSettings,
-  getLogoBorderRadius,
-  applyLogoSideEffects,
-} from './utils/logoDefaults';
-import { cacheMasterPage } from './utils/masterPageDefaults';
-import { cacheAboutPage } from './utils/aboutPageDefaults';
 
 // Lazy load all heavy page components for massive performance boost
 const Home = lazy(() => import('./pages/Home'));
