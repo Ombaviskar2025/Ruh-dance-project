@@ -151,6 +151,7 @@ const SettingsSchema = new mongoose.Schema({
     heroTitle: { type: String, default: 'RUH' },
     heroSubtitle: { type: String, default: 'DANCE PRODUCTION' },
     heroButtonText: { type: String, default: 'Join Now' },
+    soulEyebrow: { type: String, default: 'RUH DANCE PRODUCTION' },
     soulBoldTitle: { type: String, default: 'LANGUAGE YOUR' },
     soulItalicTitle: { type: String, default: 'soul already knows.' },
     soulLeftParagraph: {
@@ -163,6 +164,7 @@ const SettingsSchema = new mongoose.Schema({
       default:
         'From first steps to stage-ready stories, every class is an invitation to move with intention and leave transformed.'
     },
+    soulImageUrl: { type: String, default: '' },
     signatureTitle: { type: String, default: 'Signature Performances' },
     signatureSubtitle: {
       type: String,

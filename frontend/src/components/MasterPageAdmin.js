@@ -427,6 +427,14 @@ const MasterPageAdmin = ({ initialContent, onSaved }) => {
               {renderSectionHeader('soul', '2. Language Your Soul Section', 'Headline & 2 Columns')}
               {openSections.soul && (
                 <div className="master-section-body">
+                  <div className="master-field">
+                    <label>Eyebrow Label</label>
+                    <input
+                      className="master-input"
+                      value={draft.soulEyebrow ?? DEFAULT_MASTER_PAGE.soulEyebrow}
+                      onChange={(e) => handleFieldChange('soulEyebrow', e.target.value)}
+                    />
+                  </div>
                   <div className="master-field-grid">
                     <div className="master-field">
                       <label>Bold Uppercase Title</label>
@@ -460,6 +468,55 @@ const MasterPageAdmin = ({ initialContent, onSaved }) => {
                       value={draft.soulRightParagraph}
                       onChange={(e) => handleFieldChange('soulRightParagraph', e.target.value)}
                     />
+                  </div>
+                  <div className="master-field">
+                    <label>Dancer / Section Image URL (Leave blank for default)</label>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                      <input
+                        className="master-input"
+                        style={{ flex: 1, minWidth: '180px' }}
+                        placeholder="https://... (optional)"
+                        value={draft.soulImageUrl || ''}
+                        onChange={(e) => handleFieldChange('soulImageUrl', e.target.value)}
+                      />
+                      <label className="master-small-btn add" style={{ cursor: 'pointer', margin: 0 }}>
+                        Upload Photo
+                        <input
+                          type="file"
+                          accept="image/*"
+                          style={{ display: 'none' }}
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            try {
+                              const token = localStorage.getItem('token');
+                              const fd = new FormData();
+                              fd.append('media', file);
+                              const res = await axios.post('https://ruh-dance-project.onrender.com/api/settings/upload-media', fd, {
+                                headers: {
+                                  'Content-Type': 'multipart/form-data',
+                                  ...(token ? { Authorization: `Bearer ${token}` } : {})
+                                }
+                              });
+                              if (res.data?.url) handleFieldChange('soulImageUrl', res.data.url);
+                            } catch (err) {
+                              alert('Image upload failed.');
+                            } finally {
+                              e.target.value = '';
+                            }
+                          }}
+                        />
+                      </label>
+                      {draft.soulImageUrl && (
+                        <button
+                          type="button"
+                          className="master-small-btn danger"
+                          onClick={() => handleFieldChange('soulImageUrl', '')}
+                        >
+                          Use Default
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
               )}

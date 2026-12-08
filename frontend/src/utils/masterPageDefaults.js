@@ -2,12 +2,14 @@ export const DEFAULT_MASTER_PAGE = {
   heroTitle: 'RUH',
   heroSubtitle: 'DANCE PRODUCTION',
   heroButtonText: 'Join Now',
+  soulEyebrow: 'RUH DANCE PRODUCTION',
   soulBoldTitle: 'LANGUAGE YOUR',
   soulItalicTitle: 'soul already knows.',
   soulLeftParagraph:
     'At RUH, technique becomes instinct and movement becomes expression. We make space for dancers to explore, build confidence and find a voice that is entirely their own.',
   soulRightParagraph:
     'From first steps to stage-ready stories, every class is an invitation to move with intention and leave transformed.',
+  soulImageUrl: '',
   signatureTitle: 'Signature Performances',
   signatureSubtitle: 'A glimpse into our breathtaking choreography and award-winning productions.',
   gurusTitle: 'Gurus',

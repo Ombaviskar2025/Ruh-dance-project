@@ -1,105 +1,159 @@
 .soul-language-section {
   width: 100%;
-  padding: 72px 6%;
+  padding: 64px 6% 72px;
   position: relative;
   z-index: 2;
-  background: transparent;
+  overflow: hidden;
+  background: radial-gradient(circle at 40% 42%, #ffffff 0%, #f4effb 46%, #dfd5f6 100%);
+}
+
+.soul-bg-curve {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
 }
 
 .soul-language-container {
+  position: relative;
+  z-index: 1;
   max-width: 1240px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 1.25fr 0.95fr;
+  grid-template-columns: 1.18fr 0.95fr;
   align-items: center;
-  gap: 48px;
+  gap: 32px;
 }
 
 .soul-language-copy {
   display: flex;
   flex-direction: column;
-  gap: 34px;
+  gap: 24px;
   text-align: left;
+}
+
+.soul-eyebrow-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.soul-eyebrow-line {
+  width: 48px;
+  height: 2px;
+  background: var(--typo-accent, #d38e27);
+  flex-shrink: 0;
+}
+
+.soul-eyebrow-text {
+  font-family: var(--font-body, 'DM Sans', 'Inter', sans-serif);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--typo-h1-fallback, #5b1d36);
+}
+
+.soul-headline-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+}
+
+.soul-headline-bar {
+  width: 4px;
+  border-radius: 3px;
+  background: var(--typo-h1-fallback, #5b1d36);
+  flex-shrink: 0;
+  margin: 6px 0;
 }
 
 .soul-editorial-headline {
   margin: 0;
-  line-height: 1.02;
+  line-height: 0.96;
   letter-spacing: -0.02em;
-  color: var(--typo-h2, var(--typo-h1-fallback, #15173d));
+  color: var(--typo-h1-fallback, #5b1d36);
 }
 
 .soul-bold-part {
-  font-family: var(--font-display, 'Montserrat', 'Inter', sans-serif);
+  font-family: 'Oswald', 'Montserrat', 'Arial Narrow', sans-serif;
   font-weight: 800;
-  font-size: clamp(2.6rem, 5.2vw, 4.4rem);
+  font-size: clamp(2.8rem, 5.4vw, 4.7rem);
   text-transform: uppercase;
-  letter-spacing: -0.03em;
-  color: var(--typo-h2, var(--typo-h1-fallback, #15173d));
+  letter-spacing: -0.02em;
+  color: var(--typo-h1-fallback, #5b1d36);
   display: inline;
-  margin-right: 0.22em;
+  margin-right: 0.2em;
 }
 
 .soul-italic-part {
   font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
   font-style: italic;
-  font-weight: 400;
-  font-size: clamp(2.8rem, 5.5vw, 4.7rem);
+  font-weight: 500;
+  font-size: clamp(2.9rem, 5.6vw, 4.9rem);
   letter-spacing: -0.01em;
-  color: var(--typo-h2, var(--typo-h1-fallback, #15173d));
+  color: var(--typo-h1-fallback, #5b1d36);
   display: inline;
 }
 
 .soul-paragraphs-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 28px;
-  max-width: 680px;
+  grid-template-columns: 1fr 1px 1fr;
+  gap: 24px;
+  max-width: 660px;
+  align-items: stretch;
+  margin-top: 8px;
+}
+
+.soul-col-divider {
+  width: 1px;
+  background: var(--typo-accent, #d38e27);
+  opacity: 0.7;
 }
 
 .soul-paragraph {
   margin: 0;
   font-family: var(--font-body, 'DM Sans', 'Inter', sans-serif);
-  font-size: 0.98rem;
-  line-height: 1.7;
-  color: var(--typo-body, #e8e0f0);
+  font-size: 0.96rem;
+  line-height: 1.68;
+  color: var(--typo-body, #5b1d26);
   font-weight: 400;
 }
 
 .soul-model-frame {
   position: relative;
-  border-radius: 26px;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--deep-purple, #4b0082) 18%, transparent);
-  border: 1px solid color-mix(in srgb, var(--brand-pink, #e491c9) 32%, transparent);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.22), 0 0 36px color-mix(in srgb, var(--brand-purple, #982598) 18%, transparent);
-  aspect-ratio: 4 / 4.3;
   display: flex;
   align-items: center;
   justify-content: center;
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
 .soul-model-image {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
+  max-width: 520px;
+  height: auto;
+  object-fit: contain;
   display: block;
+  mix-blend-mode: multiply;
   transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .soul-model-frame:hover .soul-model-image {
-  transform: scale(1.03);
+  transform: scale(1.025);
 }
 
 @media (max-width: 960px) {
   .soul-language-container {
     grid-template-columns: 1fr;
-    gap: 36px;
+    gap: 32px;
   }
 
   .soul-model-frame {
-    max-width: 480px;
+    max-width: 440px;
     width: 100%;
     margin: 0 auto;
   }
@@ -107,11 +161,16 @@
 
 @media (max-width: 640px) {
   .soul-language-section {
-    padding: 48px 5%;
+    padding: 44px 5% 54px;
   }
 
   .soul-paragraphs-grid {
     grid-template-columns: 1fr;
-    gap: 18px;
+    gap: 16px;
+  }
+
+  .soul-col-divider {
+    width: 60px;
+    height: 1px;
   }
 }
