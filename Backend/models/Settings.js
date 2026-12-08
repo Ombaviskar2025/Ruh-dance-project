@@ -226,6 +226,31 @@ const SettingsSchema = new mongoose.Schema({
     },
     inquiryModalTitle: { type: String, default: 'Join the Journey' },
     inquirySubmitButtonText: { type: String, default: 'Submit Inquiry' }
+  },
+  aboutPage: {
+    heroTitle: { type: String, default: 'The Story of Ruh' },
+    heroDescription: {
+      type: String,
+      default:
+        '"Ruh" (Soul) was founded in 2026 with a singular vision: to bridge the gap between technical dance excellence and emotional healing. We don\'t just teach steps; we teach the language of the soul.'
+    },
+    visionTitle: { type: String, default: 'Our Vision' },
+    visionDescription: {
+      type: String,
+      default:
+        'To become a global sanctuary where dance is recognized as a primary tool for artistic expression and mental well-being.'
+    },
+    missionTitle: { type: String, default: 'Our Mission' },
+    missionDescription: {
+      type: String,
+      default:
+        'Empowering dancers through Dance Movement Therapy (DMT) and world-class production standards to tell stories that matter.'
+    },
+    valuesTitle: { type: String, default: 'Our Core Values' },
+    coreValues: {
+      type: [String],
+      default: ['Authenticity', 'Inclusivity', 'Healing', 'Excellence']
+    }
   }
 }, { timestamps: true });
 

@@ -169,6 +169,22 @@ exports.updateSettings = async (req, res) => {
       }
     }
 
+    if (req.body.aboutPage !== undefined) {
+      let aboutObj = req.body.aboutPage;
+      if (typeof aboutObj === 'string') {
+        try {
+          aboutObj = JSON.parse(aboutObj);
+        } catch (e) {
+          console.error('About Page JSON parsing failed', e);
+        }
+      }
+      if (aboutObj && typeof aboutObj === 'object') {
+        const currentAbout = settings.aboutPage ? settings.aboutPage.toObject() : {};
+        settings.aboutPage = { ...currentAbout, ...aboutObj };
+        settings.markModified('aboutPage');
+      }
+    }
+
     await settings.save();
     res.status(200).json({ success: true, data: settings });
   } catch (err) {

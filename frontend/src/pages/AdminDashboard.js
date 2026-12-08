@@ -26,11 +26,17 @@ import {
 } from '../utils/logoDefaults';
 import ReportAdmin from '../components/ReportAdmin';
 import MasterPageAdmin from '../components/MasterPageAdmin';
+import AboutPageAdmin from '../components/AboutPageAdmin';
 import {
   getCachedMasterPage,
   cacheMasterPage,
   mergeMasterPage
 } from '../utils/masterPageDefaults';
+import {
+  getCachedAboutPage,
+  cacheAboutPage,
+  mergeAboutPage
+} from '../utils/aboutPageDefaults';
 
 const DEFAULT_GALLERY_CATEGORIES = [
   'Dance Videos',
@@ -280,6 +286,7 @@ const AdminDashboard = () => {
   });
   const [isSavingPurposeVision, setIsSavingPurposeVision] = useState(false);
   const [masterPageState, setMasterPageState] = useState(() => getCachedMasterPage());
+  const [aboutPageState, setAboutPageState] = useState(() => getCachedAboutPage());
 
   // Logo & Brand Management State
   const [logoState, setLogoState] = useState(() => getCachedLogoSettings());
@@ -450,6 +457,10 @@ const AdminDashboard = () => {
         if (settingsRes.data.data.masterPage) {
           const mergedMp = cacheMasterPage(settingsRes.data.data.masterPage);
           setMasterPageState(mergedMp);
+        }
+        if (settingsRes.data.data.aboutPage) {
+          const mergedAbout = cacheAboutPage(settingsRes.data.data.aboutPage);
+          setAboutPageState(mergedAbout);
         }
         if (settingsRes.data.data.logo) {
           const mergedLogo = applyLogoSideEffects(settingsRes.data.data.logo);
@@ -1542,6 +1553,7 @@ const AdminDashboard = () => {
             <SidebarItem Icon={LuImage} label="Background Photos & Video" isActive={activeTab === 'Background Photos & Video'} onClick={() => { setActiveTab('Background Photos & Video'); setIsSidebarOpen(false); }} />
             <SidebarItem Icon={LuCrown} label="Logo" isActive={activeTab === 'Logo'} onClick={() => { setActiveTab('Logo'); setIsSidebarOpen(false); }} />
             <SidebarItem Icon={LuSparkles} label="Purpose & Vision" isActive={activeTab === 'Purpose & Vision'} onClick={() => { setActiveTab('Purpose & Vision'); setIsSidebarOpen(false); }} />
+            <SidebarItem Icon={LuBookmark} label="About" isActive={activeTab === 'About'} onClick={() => { setActiveTab('About'); setIsSidebarOpen(false); }} />
             <SidebarItem Icon={LuEye} label="Master Page" isActive={activeTab === 'Master Page'} onClick={() => { setActiveTab('Master Page'); setIsSidebarOpen(false); }} />
             <SidebarItem Icon={LuPalette} label="Theme" isActive={activeTab === 'Theme'} onClick={() => { setActiveTab('Theme'); setIsSidebarOpen(false); }} />
           </nav>
@@ -3656,6 +3668,15 @@ const AdminDashboard = () => {
             <MasterPageAdmin
               initialContent={masterPageState}
               onSaved={(updated) => setMasterPageState(mergeMasterPage(updated))}
+            />
+          </div>
+        )}
+
+        {activeTab === 'About' && (
+          <div className="admin-content-main fade-in">
+            <AboutPageAdmin
+              initialContent={aboutPageState}
+              onSaved={(updated) => setAboutPageState(mergeAboutPage(updated))}
             />
           </div>
         )}

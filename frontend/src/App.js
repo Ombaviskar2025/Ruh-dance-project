@@ -13,6 +13,7 @@ import {
   applyLogoSideEffects,
 } from './utils/logoDefaults';
 import { cacheMasterPage } from './utils/masterPageDefaults';
+import { cacheAboutPage } from './utils/aboutPageDefaults';
 
 // Lazy load all heavy page components for massive performance boost
 const Home = lazy(() => import('./pages/Home'));
@@ -104,6 +105,9 @@ function App() {
           }
           if (res.data.data.masterPage) {
             cacheMasterPage(res.data.data.masterPage);
+          }
+          if (res.data.data.aboutPage) {
+            cacheAboutPage(res.data.data.aboutPage);
           }
         }
       } catch (err) {
