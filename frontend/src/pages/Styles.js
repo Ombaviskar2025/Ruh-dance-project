@@ -147,9 +147,9 @@ const Styles = () => {
             <div style={{ padding: '30px', textAlign: 'left', flexGrow: 1 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '15px' }}>
                  <div style={{ width: '30px', height: '2px', background: 'var(--brand-pink)' }}></div>
-                 <h3 style={{ color: 'var(--brand-pink)', fontSize: '1.6rem', margin: '0' }}>{s.name}</h3>
+                 <h3 style={{ color: 'var(--typo-h3, var(--brand-pink))', fontFamily: 'var(--font-subheading, var(--font-display))', fontSize: '1.6rem', margin: '0' }}>{s.name}</h3>
               </div>
-              <p style={{ fontSize: '1.05rem', color: '#d1d5db', lineHeight: '1.7' }}>
+              <p style={{ fontSize: '1.05rem', color: 'var(--typo-body, #d1d5db)', fontFamily: 'var(--font-body)', lineHeight: '1.7' }}>
                 {s.description}
               </p>
             </div>

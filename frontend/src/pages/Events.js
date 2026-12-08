@@ -82,10 +82,10 @@ const Events = ({ isAdmin }) => {
                 </button>
               </div>
             )}
-            <span style={{ display: 'inline-block', padding: '5px 12px', background: isAdmin ? '#f4f4f4' : 'rgba(228, 145, 201, 0.2)', color: isAdmin ? 'var(--wine)' : 'var(--brand-pink)', borderRadius: '20px', fontSize: '0.8rem', marginBottom: '15px', fontWeight: 'bold', textTransform: 'uppercase' }}>{event.category}</span>
-            <h3 style={{ color: isAdmin ? '#333333' : 'var(--light-gray)', margin: '0 0 10px 0', fontSize: '1.5rem' }}>{event.title}</h3>
-            <p style={{ color: isAdmin ? 'var(--wine)' : 'var(--brand-pink)', fontWeight: 'bold', marginBottom: '15px' }}>{new Date(event.date).toLocaleDateString()}</p>
-            <p style={{ color: isAdmin ? '#666666' : '#d1d5db', lineHeight: '1.6' }}>{event.description}</p>
+            <span style={{ display: 'inline-block', padding: '5px 12px', background: isAdmin ? '#f4f4f4' : 'rgba(228, 145, 201, 0.2)', color: isAdmin ? 'var(--wine)' : 'var(--typo-accent, var(--brand-pink))', borderRadius: '20px', fontSize: '0.8rem', marginBottom: '15px', fontWeight: 'bold', textTransform: 'uppercase' }}>{event.category}</span>
+            <h3 style={{ color: isAdmin ? '#333333' : 'var(--typo-h3, var(--light-gray))', fontFamily: 'var(--font-subheading, var(--font-display))', margin: '0 0 10px 0', fontSize: '1.5rem' }}>{event.title}</h3>
+            <p style={{ color: isAdmin ? 'var(--wine)' : 'var(--typo-accent, var(--brand-pink))', fontWeight: 'bold', marginBottom: '15px' }}>{new Date(event.date).toLocaleDateString()}</p>
+            <p style={{ color: isAdmin ? '#666666' : 'var(--typo-body, #d1d5db)', fontFamily: 'var(--font-body)', lineHeight: '1.6' }}>{event.description}</p>
           </div>
         ))}
       </div>

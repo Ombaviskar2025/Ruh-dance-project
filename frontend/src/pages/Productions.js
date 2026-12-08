@@ -131,9 +131,9 @@ const Productions = () => {
             )}
 
             <div style={{ padding: '20px', textAlign: 'center' }}>
-              <span style={{ fontSize: '0.8rem', color: 'var(--brand-pink)' }}>{prod.year}</span>
-              <h3 style={{ margin: '5px 0', color: 'var(--light-gray)' }}>{prod.title}</h3>
-              <p style={{ fontStyle: 'italic', fontSize: '0.9rem', color: '#d1d5db' }}>{prod.subtitle}</p>
+              <span style={{ fontSize: '0.8rem', color: 'var(--typo-accent, var(--brand-pink))' }}>{prod.year}</span>
+              <h3 style={{ margin: '5px 0', color: 'var(--typo-h3, var(--light-gray))', fontFamily: 'var(--font-subheading, var(--font-display))' }}>{prod.title}</h3>
+              <p style={{ fontStyle: 'italic', fontSize: '0.9rem', color: 'var(--typo-body-muted, #d1d5db)', fontFamily: 'var(--font-body)' }}>{prod.subtitle}</p>
             </div>
           </div>
         ))}
