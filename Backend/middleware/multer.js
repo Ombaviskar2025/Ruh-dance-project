@@ -46,7 +46,8 @@ const upload = multer({
   storage,
   limits: { fileSize: 100 * 1024 * 1024 }, // 100 MB limit
   fileFilter: (req, file, cb) => {
-    if (ALLOWED_MIME_TYPES.has((file.mimetype || '').toLowerCase())) {
+    const mime = (file.mimetype || '').toLowerCase();
+    if (ALLOWED_MIME_TYPES.has(mime) || mime.startsWith('image/') || mime.startsWith('video/')) {
       return cb(null, true);
     }
     return cb(new Error('Unsupported file type. Only image and video files are allowed.'));

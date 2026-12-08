@@ -35,9 +35,9 @@ const PageMediaManager = ({ media = [], onChange, title = 'Photos & Videos' }) =
 
       const res = await axios.post(`${API_BASE}/api/settings/upload-media`, formData, {
         headers: {
-          'Content-Type': 'multipart/form-data',
           ...(token ? { Authorization: `Bearer ${token}` } : {})
-        }
+        },
+        timeout: 120000
       });
 
       if (res.data?.success && res.data?.url) {
@@ -48,9 +48,16 @@ const PageMediaManager = ({ media = [], onChange, title = 'Photos & Videos' }) =
         };
         onChange([...items, nextItem]);
         setCaption('');
+      } else {
+        setUploadError(res.data?.message || 'Upload failed. Please try again.');
       }
     } catch (err) {
-      setUploadError(err.response?.data?.message || 'Upload failed. Please try again.');
+      setUploadError(
+        err.response?.data?.message ||
+        err.response?.data?.error ||
+        err.message ||
+        'Upload failed. Please try again.'
+      );
     } finally {
       setUploading(false);
       e.target.value = '';

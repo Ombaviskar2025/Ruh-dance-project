@@ -378,6 +378,95 @@ const AboutPageAdmin = ({ initialContent, onSaved }) => {
 
             <div className="master-section-card">
               <div className="master-section-body" style={{ borderTop: 'none' }}>
+                <h6 style={{ color: 'var(--typo-h3, var(--brand-pink))', marginBottom: '10px', fontWeight: 700 }}>
+                  Meet Your Founder
+                </h6>
+                <label className="master-field-label">Founder Section Title</label>
+                <input
+                  type="text"
+                  className="master-input"
+                  value={draft.founderTitle || ''}
+                  onChange={(e) => handleFieldChange('founderTitle', e.target.value)}
+                  placeholder="Meet Your Founder"
+                />
+                <label className="master-field-label" style={{ marginTop: '10px' }}>Founder Info / Bio</label>
+                <textarea
+                  className="master-textarea"
+                  rows={4}
+                  value={draft.founderDescription || ''}
+                  onChange={(e) => handleFieldChange('founderDescription', e.target.value)}
+                  placeholder="Share your founder's story..."
+                />
+                <PageMediaManager
+                  media={draft.founderMedia || []}
+                  onChange={(nextMedia) => handleFieldChange('founderMedia', nextMedia)}
+                  title="Founder Photos & Videos"
+                />
+              </div>
+            </div>
+
+            <div className="master-section-card">
+              <div className="master-section-body" style={{ borderTop: 'none' }}>
+                <h6 style={{ color: 'var(--typo-h3, var(--brand-pink))', marginBottom: '10px', fontWeight: 700 }}>
+                  Section Order (Move Up / Down)
+                </h6>
+                {(draft.sectionOrder || ['hero', 'visionMission', 'founder', 'values', 'media']).map((secKey, idx, arr) => {
+                  const labels = {
+                    hero: 'The Story of Ruh (Hero)',
+                    visionMission: 'Vision & Mission',
+                    founder: 'Meet Your Founder',
+                    values: 'Our Core Values',
+                    media: 'About Page Photos & Videos'
+                  };
+                  return (
+                    <div
+                      key={secKey}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '8px 12px',
+                        marginBottom: '6px',
+                        borderRadius: '8px',
+                        background: 'rgba(255,255,255,0.04)',
+                        border: '1px solid rgba(228,145,201,0.2)'
+                      }}
+                    >
+                      <span style={{ fontSize: '0.88rem', fontWeight: 600 }}>{labels[secKey] || secKey}</span>
+                      <div style={{ display: 'flex', gap: '6px' }}>
+                        <button
+                          type="button"
+                          className="master-small-btn"
+                          disabled={idx === 0}
+                          onClick={() => {
+                            const next = [...arr];
+                            [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                            handleFieldChange('sectionOrder', next);
+                          }}
+                        >
+                          ↑ Up
+                        </button>
+                        <button
+                          type="button"
+                          className="master-small-btn"
+                          disabled={idx === arr.length - 1}
+                          onClick={() => {
+                            const next = [...arr];
+                            [next[idx], next[idx + 1]] = [next[idx + 1], next[idx]];
+                            handleFieldChange('sectionOrder', next);
+                          }}
+                        >
+                          ↓ Down
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="master-section-card">
+              <div className="master-section-body" style={{ borderTop: 'none' }}>
                 <PageMediaManager
                   media={draft.media || []}
                   onChange={(nextMedia) => handleFieldChange('media', nextMedia)}

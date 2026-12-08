@@ -3860,6 +3860,116 @@ const AdminDashboard = () => {
                   </FormGroup>
                 </div>
 
+                <div
+                  style={{
+                    background: 'rgba(0,0,0,0.2)',
+                    padding: '18px',
+                    borderRadius: '12px',
+                    border: '1px solid rgba(228,145,201,0.22)',
+                    marginTop: '14px',
+                    marginBottom: '14px'
+                  }}
+                >
+                  <h6 style={{ color: 'var(--typo-h3, var(--brand-pink))', margin: '0 0 12px 0', fontWeight: 700 }}>
+                    DMT Page Background (Image or Video)
+                  </h6>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', alignItems: 'end' }}>
+                    <div>
+                      <Label style={{ fontSize: '0.8rem' }}>Upload Background Image / Video</Label>
+                      <div>
+                        <label
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            padding: '9px 14px',
+                            borderRadius: '8px',
+                            background: 'rgba(228,145,201,0.14)',
+                            border: '1px solid rgba(228,145,201,0.4)',
+                            color: 'var(--typo-body, #fff)',
+                            cursor: 'pointer',
+                            fontSize: '0.85rem',
+                            fontWeight: 600
+                          }}
+                        >
+                          <LuUpload size={15} />
+                          Choose Background File
+                          <input
+                            type="file"
+                            accept="image/*,video/*"
+                            style={{ display: 'none' }}
+                            onChange={async (e) => {
+                              const file = e.target.files && e.target.files[0];
+                              if (!file) return;
+                              try {
+                                const token = localStorage.getItem('token');
+                                const fd = new FormData();
+                                fd.append('media', file);
+                                const res = await axios.post('https://ruh-dance-project.onrender.com/api/settings/upload-media', fd, {
+                                  headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+                                  timeout: 120000
+                                });
+                                if (res.data?.success && res.data?.url) {
+                                  setDmtPageState((prev) => ({
+                                    ...prev,
+                                    heroBackgroundUrl: res.data.url,
+                                    heroBackgroundType: res.data.mediaType || (file.type.startsWith('video/') ? 'video' : 'image')
+                                  }));
+                                }
+                              } catch (err) {
+                                alert(err.response?.data?.message || err.message || 'Background upload failed.');
+                              } finally {
+                                e.target.value = '';
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                    <FormGroup style={{ marginBottom: 0 }}>
+                      <Label style={{ fontSize: '0.8rem' }}>Background Type</Label>
+                      <Input
+                        type="select"
+                        className="modal-form-input"
+                        value={dmtPageState.heroBackgroundType || 'image'}
+                        onChange={(e) => setDmtPageState({ ...dmtPageState, heroBackgroundType: e.target.value })}
+                      >
+                        <option value="image">Image</option>
+                        <option value="video">Video</option>
+                      </Input>
+                    </FormGroup>
+                    <FormGroup style={{ marginBottom: 0 }}>
+                      <Label style={{ fontSize: '0.8rem' }}>Or Paste Background URL</Label>
+                      <Input
+                        className="modal-form-input"
+                        placeholder="https://..."
+                        value={dmtPageState.heroBackgroundUrl || ''}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          const isVid = /\.(mp4|webm|mov|avi|mkv)(\?.*)?$/i.test(val) || val.toLowerCase().includes('/video/');
+                          setDmtPageState({
+                            ...dmtPageState,
+                            heroBackgroundUrl: val,
+                            heroBackgroundType: isVid ? 'video' : (dmtPageState.heroBackgroundType || 'image')
+                          });
+                        }}
+                      />
+                    </FormGroup>
+                    {dmtPageState.heroBackgroundUrl && (
+                      <div>
+                        <button
+                          type="button"
+                          className="save-btn-premium"
+                          style={{ background: 'rgba(239,68,68,0.2)', border: '1px solid rgba(239,68,68,0.45)', padding: '9px 14px' }}
+                          onClick={() => setDmtPageState({ ...dmtPageState, heroBackgroundUrl: '', heroBackgroundType: 'image' })}
+                        >
+                          Clear Background
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 <PageMediaManager
                   media={dmtPageState.media || []}
                   onChange={(nextMedia) => setDmtPageState({ ...dmtPageState, media: nextMedia })}

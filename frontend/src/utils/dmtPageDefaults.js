@@ -2,6 +2,8 @@ export const DEFAULT_DMT_PAGE = {
   eyebrow: 'Therapeutic Movement',
   heroTitle: 'Dance Movement Therapy',
   heroQuote: '"Embodying the soul through mindful motion."',
+  heroBackgroundUrl: '',
+  heroBackgroundType: 'image',
   whatTitle: 'What is DMT?',
   benefitsTitle: 'How DMT Helps You',
   formatsTitle: 'Session Formats',

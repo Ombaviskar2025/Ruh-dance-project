@@ -3,6 +3,7 @@ import axios from 'axios';
 import '../App.css';
 import './Dmt.css';
 import PageMediaShowcase from '../components/PageMediaShowcase';
+import { resolveMediaUrl } from '../utils/media';
 import { getCachedDmtPage, cacheDmtPage, mergeDmtPage } from '../utils/dmtPageDefaults';
 
 const TIME_SLOTS = [
@@ -128,6 +129,27 @@ const Dmt = () => {
     <div className="dmt-page fade-in">
       {/* ── HERO ─────────────────────────────────── */}
       <header className="dmt-hero">
+        {dmtPage.heroBackgroundUrl && (
+          <>
+            {dmtPage.heroBackgroundType === 'video' ? (
+              <video
+                className="dmt-hero-bg-media"
+                src={resolveMediaUrl(dmtPage.heroBackgroundUrl)}
+                autoPlay
+                loop
+                muted
+                playsInline
+              />
+            ) : (
+              <img
+                className="dmt-hero-bg-media"
+                src={resolveMediaUrl(dmtPage.heroBackgroundUrl)}
+                alt="DMT Background"
+              />
+            )}
+            <div className="dmt-hero-bg-overlay" />
+          </>
+        )}
         <div className="dmt-hero-orb dmt-orb-1" />
         <div className="dmt-hero-orb dmt-orb-2" />
         <div className="dmt-hero-inner">

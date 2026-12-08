@@ -10,16 +10,43 @@ export const DEFAULT_ABOUT_PAGE = {
     'Empowering dancers through Dance Movement Therapy (DMT) and world-class production standards to tell stories that matter.',
   valuesTitle: 'Our Core Values',
   coreValues: ['Authenticity', 'Inclusivity', 'Healing', 'Excellence'],
+  founderTitle: 'Meet Your Founder',
+  founderDescription:
+    'Share your founder\'s story, artistic journey, and vision for Ruh Dance Production here.',
+  founderMedia: [],
+  sectionOrder: ['hero', 'visionMission', 'founder', 'values', 'media'],
   media: []
 };
 
 export const ABOUT_PAGE_CACHE_KEY = 'ruh_about_page';
 
+const DEFAULT_SECTION_ORDER = ['hero', 'visionMission', 'founder', 'values', 'media'];
+
+const normalizeMediaList = (list) =>
+  Array.isArray(list)
+    ? list
+        .filter((item) => item && item.url)
+        .map((item) => ({
+          url: String(item.url),
+          mediaType: item.mediaType === 'video' ? 'video' : 'image',
+          caption: String(item.caption || '')
+        }))
+    : [];
+
+const normalizeSectionOrder = (order) => {
+  if (!Array.isArray(order) || order.length === 0) return [...DEFAULT_SECTION_ORDER];
+  const valid = order.filter((key) => DEFAULT_SECTION_ORDER.includes(key));
+  const missing = DEFAULT_SECTION_ORDER.filter((key) => !valid.includes(key));
+  return [...valid, ...missing];
+};
+
 export const mergeAboutPage = (incoming) => {
   if (!incoming || typeof incoming !== 'object') {
     return {
       ...DEFAULT_ABOUT_PAGE,
-      coreValues: [...DEFAULT_ABOUT_PAGE.coreValues]
+      coreValues: [...DEFAULT_ABOUT_PAGE.coreValues],
+      founderMedia: [],
+      sectionOrder: [...DEFAULT_SECTION_ORDER]
     };
   }
   return {
@@ -29,15 +56,9 @@ export const mergeAboutPage = (incoming) => {
       Array.isArray(incoming.coreValues) && incoming.coreValues.length > 0
         ? incoming.coreValues.map((v) => String(v ?? ''))
         : [...DEFAULT_ABOUT_PAGE.coreValues],
-    media: Array.isArray(incoming.media)
-      ? incoming.media
-          .filter((item) => item && item.url)
-          .map((item) => ({
-            url: String(item.url),
-            mediaType: item.mediaType === 'video' ? 'video' : 'image',
-            caption: String(item.caption || '')
-          }))
-      : []
+    founderMedia: normalizeMediaList(incoming.founderMedia),
+    sectionOrder: normalizeSectionOrder(incoming.sectionOrder),
+    media: normalizeMediaList(incoming.media)
   };
 };
 
