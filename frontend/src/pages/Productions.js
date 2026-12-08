@@ -4,30 +4,6 @@ import { LuPencil, LuX } from 'react-icons/lu';
 import '../App.css';
 import { resolveMediaUrl } from '../utils/media';
 
-const defaultProductions = [
-  {
-    _id: '1',
-    title: "Antar-Yatra",
-    subtitle: "The Inner Journey",
-    year: "2024",
-    image: "https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?auto=format&fit=crop&w=800&q=80"
-  },
-  {
-    _id: '2',
-    title: "Dhvani",
-    subtitle: "The Sound of Silence",
-    year: "2025",
-    image: "https://images.unsplash.com/photo-1547153760-18fc86324498?auto=format&fit=crop&w=800&q=80"
-  },
-  {
-    _id: '3',
-    title: "Prana",
-    subtitle: "Breath of Life",
-    year: "Upcoming",
-    image: "https://images.unsplash.com/photo-1535525153412-5a42439a210d?auto=format&fit=crop&w=800&q=80"
-  }
-];
-
 const Productions = () => {
   const [productions, setProductions] = useState([]);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -46,14 +22,10 @@ const Productions = () => {
     try {
       const res = await axios.get('https://ruh-dance-project.onrender.com/api/productions');
       const data = res.data.productions || res.data.data;
-      if (data && data.length > 0) {
-        setProductions(data);
-      } else {
-        setProductions(defaultProductions);
-      }
+      setProductions(Array.isArray(data) ? data : []);
     } catch (err) {
-      console.error("Error fetching productions, using default:", err);
-      setProductions(defaultProductions);
+      console.error("Error fetching productions:", err);
+      setProductions([]);
     }
   };
 
@@ -137,6 +109,28 @@ const Productions = () => {
         <p className="hero-desc-modern" style={{ letterSpacing: '2px' }}>{productionsPage.pageSubtitle}</p>
       </header>
 
+      {productions.length === 0 ? (
+        <div
+          className="glass-hero-panel"
+          style={{
+            maxWidth: '700px',
+            margin: '0 auto',
+            padding: '60px 30px',
+            textAlign: 'center'
+          }}
+        >
+          <h3
+            style={{
+              margin: 0,
+              fontSize: '2.2rem',
+              color: 'var(--typo-h1-fallback, var(--typo-h2, var(--brand-pink)))',
+              fontFamily: "var(--font-display, 'Playfair Display', serif)"
+            }}
+          >
+            Coming soon
+          </h3>
+        </div>
+      ) : (
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '40px', maxWidth: '1100px', margin: 'auto' }}>
         {productions.map((prod) => (
           <div key={prod._id} className="prod-card glass-hero-panel" style={{ padding: '0', overflow: 'hidden', position: 'relative' }}>
@@ -188,6 +182,7 @@ const Productions = () => {
           </div>
         ))}
       </div>
+      )}
 
       {/* EDIT MODAL FOR PUBLIC PAGE */}
       {editingProd && (
