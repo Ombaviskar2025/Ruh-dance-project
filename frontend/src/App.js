@@ -81,7 +81,7 @@ function App() {
 
     const fetchAndApplyTheme = async () => {
       try {
-        const res = await axios.get('https://ruh-dance-project.onrender.com/api/settings');
+        const res = await axios.get('https://ruh-dance-project.onrender.com/api/settings?noCache=1');
         if (res.data.success) {
           if (res.data.data.theme) {
             const theme = res.data.data.theme;
@@ -114,8 +114,23 @@ function App() {
     const handleLogoUpdated = (e) => {
       if (e.detail) setLogoSettings(e.detail);
     };
+    const handleThemeUpdated = (e) => {
+      if (e.detail?.theme) {
+        Object.entries(e.detail.theme).forEach(([key, val]) => {
+          const cssVarName = '--' + key.replace(/([A-Z])/g, '-$1').toLowerCase();
+          document.documentElement.style.setProperty(cssVarName, val);
+        });
+      }
+      if (e.detail?.typography) {
+        applyTypographyVars(e.detail.typography);
+      }
+    };
     window.addEventListener('ruh-logo-updated', handleLogoUpdated);
-    return () => window.removeEventListener('ruh-logo-updated', handleLogoUpdated);
+    window.addEventListener('ruh-theme-updated', handleThemeUpdated);
+    return () => {
+      window.removeEventListener('ruh-logo-updated', handleLogoUpdated);
+      window.removeEventListener('ruh-theme-updated', handleThemeUpdated);
+    };
   }, []);
 
   useEffect(() => {

@@ -101,7 +101,7 @@ body {
    HEADINGS — Display Hierarchy
    ============================================================ */
 
-/* H1 — Cinematic Display (gradient shimmer, Cormorant Garamond) */
+/* H1 — Cinematic Display */
 h1,
 .ruh-h1 {
   font-family: var(--font-display);
@@ -111,20 +111,11 @@ h1,
   line-height: var(--lh-tight);
   letter-spacing: var(--ls-tighter);
   margin: 0 0 0.6em;
-  /* Gradient from wine → brand-pink → light-purple */
-  background: linear-gradient(
-    125deg,
-    #722F37 0%,
-    #E491C9 35%,
-    #D8BFD8 60%,
-    #982598 85%,
-    #E491C9 100%
-  );
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  animation: ruh-heading-shimmer 7s linear infinite;
+  color: var(--typo-h1-fallback);
+  background: none;
+  -webkit-background-clip: initial;
+  -webkit-text-fill-color: currentColor;
+  background-clip: initial;
   position: relative;
 }
 

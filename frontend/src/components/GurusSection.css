@@ -230,17 +230,30 @@
 
 /* ---- RUH Typography System Overrides ---- */
 .gurus-title {
-  font-family: 'Cormorant Garamond', 'Playfair Display', serif !important;
+  font-family: var(--font-display, 'Cormorant Garamond', 'Playfair Display', serif) !important;
   font-size: clamp(2.2rem, 4.5vw, 3.5rem) !important;
   font-weight: 600 !important;
   letter-spacing: -0.02em !important;
   line-height: 1.15 !important;
+  color: var(--typo-h2, var(--brand-pink)) !important;
+  background: none !important;
+  -webkit-background-clip: initial !important;
+  -webkit-text-fill-color: currentColor !important;
 }
 
 .gurus-subtitle {
-  font-family: 'DM Sans', system-ui, sans-serif !important;
+  font-family: var(--font-body, 'DM Sans', system-ui, sans-serif) !important;
   font-size: 1.15rem !important;
-  color: rgba(232, 224, 240, 0.65) !important;
+  color: var(--typo-body-muted, rgba(232, 224, 240, 0.65)) !important;
   font-weight: 300 !important;
   line-height: 1.75 !important;
+}
+
+.guru-name {
+  font-family: var(--font-subheading, 'Playfair Display', serif) !important;
+  color: var(--typo-h3, #fff) !important;
+}
+
+.guru-style {
+  color: var(--typo-accent, var(--brand-pink)) !important;
 }

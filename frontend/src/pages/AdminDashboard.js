@@ -263,6 +263,13 @@ const AdminDashboard = () => {
   const [newThemeName, setNewThemeName] = useState('');
   const [isSavingCustomTheme, setIsSavingCustomTheme] = useState(false);
   const [demoViewport, setDemoViewport] = useState('desktop');
+  const [selectedColorTarget, setSelectedColorTarget] = useState({
+    group: 'theme',
+    key: 'darkNavy',
+    label: 'Website Background',
+    desc: 'Main page, header, footer & modal background'
+  });
+  const [themeUndoStack, setThemeUndoStack] = useState([]);
   const [purposeVisionState, setPurposeVisionState] = useState(() => {
     try {
       const cached = localStorage.getItem('ruh_purpose_vision');
@@ -388,7 +395,7 @@ const AdminDashboard = () => {
       axios.get('https://ruh-dance-project.onrender.com/api/productions'),
       axios.get('https://ruh-dance-project.onrender.com/api/styles'),
       axios.get('https://ruh-dance-project.onrender.com/api/gurus'),
-      axios.get('https://ruh-dance-project.onrender.com/api/settings'),
+      axios.get('https://ruh-dance-project.onrender.com/api/settings?noCache=1'),
       axios.get('https://ruh-dance-project.onrender.com/api/gallery'),
       axios.get('https://ruh-dance-project.onrender.com/api/signatures'),
     ]);
@@ -425,7 +432,15 @@ const AdminDashboard = () => {
           localStorage.setItem('ruh_home_video_url', settingsRes.data.data.homeVideoUrl);
         }
         if (settingsRes.data.data.theme) {
-          setThemeState(prev => ({ ...prev, ...settingsRes.data.data.theme }));
+          setThemeState(prev => {
+            const merged = { ...prev, ...settingsRes.data.data.theme };
+            localStorage.setItem('ruh_theme', JSON.stringify(merged));
+            Object.entries(merged).forEach(([k, v]) => {
+              const cssVarName = `--${k.replace(/([A-Z])/g, '-$1').toLowerCase()}`;
+              document.documentElement.style.setProperty(cssVarName, v);
+            });
+            return merged;
+          });
         }
         if (settingsRes.data.data.purposeVision) {
           const mergedPv = mergePurposeVision(settingsRes.data.data.purposeVision);
@@ -874,71 +889,94 @@ const AdminDashboard = () => {
     return keys.every(key => (c[key] || '').toLowerCase() === (themeState[key] || '').toLowerCase());
   }, [themeState]);
 
-  const handleColorChange = (key, value) => {
-    setThemeState(prev => {
-      const updated = { ...prev, [key]: value };
-      localStorage.setItem('ruh_theme', JSON.stringify(updated));
-      return updated;
-    });
-    const cssVarName = `--${key.replace(/([A-Z])/g, '-$1').toLowerCase()}`;
-    document.documentElement.style.setProperty(cssVarName, value);
+  const pushThemeUndo = useCallback((nextTheme, nextTypo) => {
+    setThemeUndoStack(stack => [...stack.slice(-29), { theme: nextTheme, typography: nextTypo }]);
+  }, []);
+
+  const handleUndoThemeEdit = () => {
+    if (themeUndoStack.length === 0) return;
+    const prev = themeUndoStack[themeUndoStack.length - 1];
+    setThemeUndoStack(stack => stack.slice(0, -1));
+    if (prev.theme) {
+      setThemeState(prev.theme);
+      localStorage.setItem('ruh_theme', JSON.stringify(prev.theme));
+      Object.entries(prev.theme).forEach(([k, val]) => {
+        const cssVarName = `--${k.replace(/([A-Z])/g, '-$1').toLowerCase()}`;
+        document.documentElement.style.setProperty(cssVarName, val);
+      });
+    }
+    if (prev.typography) {
+      setTypographyState(prev.typography);
+      localStorage.setItem('ruh_typography', JSON.stringify(prev.typography));
+      window.dispatchEvent(new CustomEvent('ruh-theme-updated', { detail: { theme: prev.theme, typography: prev.typography } }));
+    }
   };
 
-  // Generate a complete, harmonious theme (background, cards, buttons, highlights) from a single picked color
-  const handleQuickFullTheme = (hex) => {
-    const clean = hex.replace('#', '');
-    const r = parseInt(clean.substring(0, 2), 16) / 255;
-    const g = parseInt(clean.substring(2, 4), 16) / 255;
-    const b = parseInt(clean.substring(4, 6), 16) / 255;
-    const max = Math.max(r, g, b), min = Math.min(r, g, b);
-    let h = 0, s = 0;
-    const d = max - min;
-    const l = (max + min) / 2;
-    if (d !== 0) {
-      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
-      else if (max === g) h = ((b - r) / d + 2) / 6;
-      else h = ((r - g) / d + 4) / 6;
-    }
-    const hslToHex = (hue, sat, light) => {
-      const hue2rgb = (p, q, t) => {
-        if (t < 0) t += 1;
-        if (t > 1) t -= 1;
-        if (t < 1 / 6) return p + (q - p) * 6 * t;
-        if (t < 1 / 2) return q;
-        if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
-        return p;
-      };
-      let rr, gg, bb;
-      if (sat === 0) {
-        rr = gg = bb = light;
-      } else {
-        const q = light < 0.5 ? light * (1 + sat) : light + sat - light * sat;
-        const p = 2 * light - q;
-        rr = hue2rgb(p, q, hue + 1 / 3);
-        gg = hue2rgb(p, q, hue);
-        bb = hue2rgb(p, q, hue - 1 / 3);
+  const isValidHex = (val) => /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6})$/.test((val || '').trim());
+
+  const handleColorChange = (key, value) => {
+    pushThemeUndo({ ...themeState }, { ...typographyState });
+    setThemeState(prev => {
+      const updated = { ...prev, [key]: value };
+      if (isValidHex(value)) {
+        localStorage.setItem('ruh_theme', JSON.stringify(updated));
+        const cssVarName = `--${key.replace(/([A-Z])/g, '-$1').toLowerCase()}`;
+        document.documentElement.style.setProperty(cssVarName, value);
+        window.dispatchEvent(new CustomEvent('ruh-theme-updated', { detail: { theme: updated, typography: typographyState } }));
       }
-      const toHex = (x) => Math.round(x * 255).toString(16).padStart(2, '0');
-      return `#${toHex(rr)}${toHex(gg)}${toHex(bb)}`;
+      return updated;
+    });
+  };
+
+  // Generate true RGB tints & shades from the exact picked HEX color (no hue distortion)
+  const handleQuickFullTheme = (hex) => {
+    if (!isValidHex(hex)) return;
+    pushThemeUndo({ ...themeState }, { ...typographyState });
+    let clean = hex.replace('#', '');
+    if (clean.length === 3) {
+      clean = clean.split('').map(c => c + c).join('');
+    }
+    const r = parseInt(clean.substring(0, 2), 16);
+    const g = parseInt(clean.substring(2, 4), 16);
+    const b = parseInt(clean.substring(4, 6), 16);
+
+    const mixHex = (tr, tg, tb, weight) => {
+      const rr = Math.round(r * (1 - weight) + tr * weight);
+      const gg = Math.round(g * (1 - weight) + tg * weight);
+      const bb = Math.round(b * (1 - weight) + tb * weight);
+      return `#${[rr, gg, bb].map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('')}`;
     };
 
-    const sat = Math.max(s, 0.25);
-    const fullTheme = {
-      darkNavy: hslToHex(h, Math.min(sat, 0.55), 0.11),
-      deepPurple: hslToHex(h, Math.min(sat + 0.1, 0.65), 0.22),
-      wine: hslToHex(h, Math.min(sat + 0.15, 0.75), 0.35),
-      brandPurple: hex,
-      brandPink: hslToHex(h, Math.min(sat + 0.1, 0.8), 0.74),
-      lightPurple: hslToHex(h, Math.min(sat, 0.5), 0.85),
-      lightGray: '#F1E9E9'
-    };
+    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    const isLightBase = luminance > 0.62;
+
+    const fullTheme = isLightBase
+      ? {
+          darkNavy: `#${clean}`,
+          deepPurple: mixHex(0, 0, 0, 0.14),
+          wine: mixHex(0, 0, 0, 0.42),
+          brandPurple: mixHex(0, 0, 0, 0.28),
+          brandPink: mixHex(0, 0, 0, 0.52),
+          lightPurple: mixHex(255, 255, 255, 0.35),
+          lightGray: '#1e1b2e'
+        }
+      : {
+          darkNavy: mixHex(0, 0, 0, 0.55),
+          deepPurple: mixHex(0, 0, 0, 0.28),
+          wine: mixHex(0, 0, 0, 0.12),
+          brandPurple: `#${clean}`,
+          brandPink: mixHex(255, 255, 255, 0.45),
+          lightPurple: mixHex(255, 255, 255, 0.68),
+          lightGray: '#F1E9E9'
+        };
+
     setThemeState(fullTheme);
     localStorage.setItem('ruh_theme', JSON.stringify(fullTheme));
     Object.entries(fullTheme).forEach(([k, val]) => {
       const cssVarName = `--${k.replace(/([A-Z])/g, '-$1').toLowerCase()}`;
       document.documentElement.style.setProperty(cssVarName, val);
     });
+    window.dispatchEvent(new CustomEvent('ruh-theme-updated', { detail: { theme: fullTheme, typography: typographyState } }));
   };
 
   // ---- Typography real-time preview ----
@@ -967,37 +1005,40 @@ const AdminDashboard = () => {
   ];
 
   const handleTypographyChange = (key, value) => {
+    pushThemeUndo({ ...themeState }, { ...typographyState });
     setTypographyState(prev => {
       const updated = { ...prev, [key]: value };
-      localStorage.setItem('ruh_typography', JSON.stringify(updated));
+      const isColorField = key.startsWith('color');
+      if (!isColorField || isValidHex(value)) {
+        localStorage.setItem('ruh_typography', JSON.stringify(updated));
+        const cssMap = {
+          fontDisplay:    '--font-display',
+          fontSubheading: '--font-subheading',
+          fontBody:       '--font-body',
+          colorH1:        '--typo-h1-fallback',
+          colorH2:        '--typo-h2',
+          colorH3:        '--typo-h3',
+          colorH4:        '--typo-h4',
+          colorBody:      '--typo-body',
+          colorBodyMuted: '--typo-body-muted',
+          colorAccent:    '--typo-accent',
+        };
+        if (cssMap[key]) {
+          document.documentElement.style.setProperty(cssMap[key], value);
+        }
+        if (key === 'fontDisplay') document.documentElement.style.setProperty('--font-display', value);
+        if (key === 'fontSubheading') document.documentElement.style.setProperty('--font-subheading', value);
+        if (key === 'fontBody') {
+          document.documentElement.style.setProperty('--font-body', value);
+          document.body.style.fontFamily = value;
+        }
+        if (key === 'headingStyle') {
+          document.documentElement.style.setProperty('--font-style-heading', value);
+        }
+        window.dispatchEvent(new CustomEvent('ruh-theme-updated', { detail: { theme: themeState, typography: updated } }));
+      }
       return updated;
     });
-
-    const cssMap = {
-      fontDisplay:    '--font-display',
-      fontSubheading: '--font-subheading',
-      fontBody:       '--font-body',
-      colorH1:        '--typo-h1-fallback',
-      colorH2:        '--typo-h2',
-      colorH3:        '--typo-h3',
-      colorH4:        '--typo-h4',
-      colorBody:      '--typo-body',
-      colorBodyMuted: '--typo-body-muted',
-      colorAccent:    '--typo-accent',
-    };
-
-    if (cssMap[key]) {
-      document.documentElement.style.setProperty(cssMap[key], value);
-    }
-    if (key === 'fontDisplay') document.documentElement.style.setProperty('--font-display', value);
-    if (key === 'fontSubheading') document.documentElement.style.setProperty('--font-subheading', value);
-    if (key === 'fontBody') {
-      document.documentElement.style.setProperty('--font-body', value);
-      document.body.style.fontFamily = value;
-    }
-    if (key === 'headingStyle') {
-      document.documentElement.style.setProperty('--font-style-heading', value);
-    }
   };
 
   const handleApplyTypographyPreset = (presetTypo) => {
@@ -1187,9 +1228,13 @@ const AdminDashboard = () => {
         headers: config.headers
       });
       if (res.data.success) {
-        alert("Color theme & typography saved successfully to live website!");
+        Object.entries(themeState).forEach(([k, val]) => {
+          const cssVarName = `--${k.replace(/([A-Z])/g, '-$1').toLowerCase()}`;
+          document.documentElement.style.setProperty(cssVarName, val);
+        });
+        window.dispatchEvent(new CustomEvent('ruh-theme-updated', { detail: { theme: themeState, typography: typographyState } }));
         setSettings(res.data.data);
-        fetchData();
+        alert("Color theme & typography saved successfully to live website!");
       }
     } catch (err) {
       alert("Failed to save to cloud server, but settings are preserved in your browser!");
@@ -2196,16 +2241,32 @@ const AdminDashboard = () => {
                           { key: 'brandPurple', label: 'Button & Glow Accent', desc: 'Button gradient & background glow' },
                           { key: 'brandPink', label: 'Highlight & Border Color', desc: 'Icons, active borders, badges & links' },
                         ].map((item) => (
-                          <div key={item.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div key={item.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
                             <div>
                               <label style={{ fontSize: '0.85rem', color: '#ddd', fontWeight: 600, margin: 0 }}>{item.label}:</label>
                               <span style={{ display: 'block', fontSize: '0.72rem', color: '#888' }}>{item.desc}</span>
                             </div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                              <span style={{ fontSize: '0.75rem', color: '#aaa', fontFamily: 'monospace' }}>{themeState[item.key]}</span>
+                              <input
+                                type="text"
+                                value={themeState[item.key] || ''}
+                                onChange={(e) => handleColorChange(item.key, e.target.value)}
+                                placeholder="#000000"
+                                maxLength={7}
+                                style={{
+                                  width: '78px',
+                                  padding: '4px 7px',
+                                  fontSize: '0.75rem',
+                                  fontFamily: 'monospace',
+                                  color: '#fff',
+                                  background: 'rgba(255,255,255,0.07)',
+                                  border: '1px solid rgba(255,255,255,0.16)',
+                                  borderRadius: '6px'
+                                }}
+                              />
                               <input
                                 type="color"
-                                value={themeState[item.key] || '#000000'}
+                                value={isValidHex(themeState[item.key]) ? themeState[item.key] : '#000000'}
                                 onChange={(e) => handleColorChange(item.key, e.target.value)}
                                 style={{ border: 'none', background: 'transparent', width: '42px', height: '32px', cursor: 'pointer', borderRadius: '6px' }}
                               />
@@ -2225,71 +2286,46 @@ const AdminDashboard = () => {
                       </div>
 
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <div>
-                            <label style={{ fontSize: '0.85rem', color: '#ddd', fontWeight: 600, margin: 0 }}>Heading 1 (Hero & Titles):</label>
-                            <span style={{ display: 'block', fontSize: '0.72rem', color: '#888' }}>Main gradient shimmer & title color</span>
+                        {[
+                          { key: 'colorH1', label: 'Heading 1 (Hero & Titles):', desc: 'Main hero & page title color', fallback: '#E491C9' },
+                          { key: 'colorH2', label: 'Heading 2 (Section Titles):', desc: 'Page sections & major cards', fallback: '#E491C9' },
+                          { key: 'colorH3', label: 'Subheadings (H3 / H4):', desc: 'Subsections, card headers, labels', fallback: '#D4A0E8' },
+                          { key: 'colorBody', label: 'Paragraph & Body Text:', desc: 'Standard text, paragraphs, lists', fallback: '#E8E0F0' },
+                          { key: 'colorBodyMuted', label: 'Muted Description Text:', desc: 'Subtitles, metadata, timestamps', fallback: '#B3A6C4' },
+                          { key: 'colorAccent', label: 'Accent / Highlight Color:', desc: 'Badges, quotes, decorative markers', fallback: '#E491C9' },
+                        ].map((item) => (
+                          <div key={item.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                            <div>
+                              <label style={{ fontSize: '0.85rem', color: '#ddd', fontWeight: 600, margin: 0 }}>{item.label}</label>
+                              <span style={{ display: 'block', fontSize: '0.72rem', color: '#888' }}>{item.desc}</span>
+                            </div>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                              <input
+                                type="text"
+                                value={typographyState[item.key] || ''}
+                                onChange={(e) => handleTypographyChange(item.key, e.target.value)}
+                                placeholder={item.fallback}
+                                maxLength={7}
+                                style={{
+                                  width: '78px',
+                                  padding: '4px 7px',
+                                  fontSize: '0.75rem',
+                                  fontFamily: 'monospace',
+                                  color: '#fff',
+                                  background: 'rgba(255,255,255,0.07)',
+                                  border: '1px solid rgba(255,255,255,0.16)',
+                                  borderRadius: '6px'
+                                }}
+                              />
+                              <input
+                                type="color"
+                                value={isValidHex(typographyState[item.key]) ? typographyState[item.key] : item.fallback}
+                                onChange={(e) => handleTypographyChange(item.key, e.target.value)}
+                                style={{ border: 'none', background: 'transparent', width: '42px', height: '32px', cursor: 'pointer', borderRadius: '6px' }}
+                              />
+                            </div>
                           </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span style={{ fontSize: '0.75rem', color: '#aaa', fontFamily: 'monospace' }}>{typographyState.colorH1}</span>
-                            <input type="color" value={typographyState.colorH1 || '#E491C9'} onChange={(e) => handleTypographyChange('colorH1', e.target.value)} style={{ border: 'none', background: 'transparent', width: '42px', height: '32px', cursor: 'pointer', borderRadius: '6px' }} />
-                          </div>
-                        </div>
-
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <div>
-                            <label style={{ fontSize: '0.85rem', color: '#ddd', fontWeight: 600, margin: 0 }}>Heading 2 (Section Titles):</label>
-                            <span style={{ display: 'block', fontSize: '0.72rem', color: '#888' }}>Page sections & major cards</span>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span style={{ fontSize: '0.75rem', color: '#aaa', fontFamily: 'monospace' }}>{typographyState.colorH2}</span>
-                            <input type="color" value={typographyState.colorH2 || '#E491C9'} onChange={(e) => handleTypographyChange('colorH2', e.target.value)} style={{ border: 'none', background: 'transparent', width: '42px', height: '32px', cursor: 'pointer', borderRadius: '6px' }} />
-                          </div>
-                        </div>
-
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <div>
-                            <label style={{ fontSize: '0.85rem', color: '#ddd', fontWeight: 600, margin: 0 }}>Subheadings (H3 / H4):</label>
-                            <span style={{ display: 'block', fontSize: '0.72rem', color: '#888' }}>Subsections, card headers, labels</span>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span style={{ fontSize: '0.75rem', color: '#aaa', fontFamily: 'monospace' }}>{typographyState.colorH3}</span>
-                            <input type="color" value={typographyState.colorH3 || '#D4A0E8'} onChange={(e) => handleTypographyChange('colorH3', e.target.value)} style={{ border: 'none', background: 'transparent', width: '42px', height: '32px', cursor: 'pointer', borderRadius: '6px' }} />
-                          </div>
-                        </div>
-
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <div>
-                            <label style={{ fontSize: '0.85rem', color: '#ddd', fontWeight: 600, margin: 0 }}>Paragraph & Body Text:</label>
-                            <span style={{ display: 'block', fontSize: '0.72rem', color: '#888' }}>Standard text, paragraphs, lists</span>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span style={{ fontSize: '0.75rem', color: '#aaa', fontFamily: 'monospace' }}>{typographyState.colorBody}</span>
-                            <input type="color" value={typographyState.colorBody || '#E8E0F0'} onChange={(e) => { handleTypographyChange('colorBody', e.target.value); handleColorChange('lightGray', e.target.value); }} style={{ border: 'none', background: 'transparent', width: '42px', height: '32px', cursor: 'pointer', borderRadius: '6px' }} />
-                          </div>
-                        </div>
-
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <div>
-                            <label style={{ fontSize: '0.85rem', color: '#ddd', fontWeight: 600, margin: 0 }}>Muted Description Text:</label>
-                            <span style={{ display: 'block', fontSize: '0.72rem', color: '#888' }}>Subtitles, metadata, timestamps</span>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span style={{ fontSize: '0.75rem', color: '#aaa', fontFamily: 'monospace' }}>{typographyState.colorBodyMuted}</span>
-                            <input type="color" value={typographyState.colorBodyMuted || '#B3A6C4'} onChange={(e) => handleTypographyChange('colorBodyMuted', e.target.value)} style={{ border: 'none', background: 'transparent', width: '42px', height: '32px', cursor: 'pointer', borderRadius: '6px' }} />
-                          </div>
-                        </div>
-
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                          <div>
-                            <label style={{ fontSize: '0.85rem', color: '#ddd', fontWeight: 600, margin: 0 }}>Accent / Highlight Color:</label>
-                            <span style={{ display: 'block', fontSize: '0.72rem', color: '#888' }}>Badges, quotes, decorative markers</span>
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <span style={{ fontSize: '0.75rem', color: '#aaa', fontFamily: 'monospace' }}>{typographyState.colorAccent}</span>
-                            <input type="color" value={typographyState.colorAccent || '#E491C9'} onChange={(e) => handleTypographyChange('colorAccent', e.target.value)} style={{ border: 'none', background: 'transparent', width: '42px', height: '32px', cursor: 'pointer', borderRadius: '6px' }} />
-                          </div>
-                        </div>
+                        ))}
                       </div>
                     </div>
 
@@ -2498,37 +2534,125 @@ const AdminDashboard = () => {
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '14px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                         <h6 style={{ color: 'var(--brand-pink)', margin: 0, fontWeight: 'bold', fontSize: '0.95rem', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                          👁️ Live Website Demo View
+                          👁️ Live Website Demo View (Click Any Element to Change Color)
                         </h6>
                         <span style={{ fontSize: '0.7rem', color: '#2ecc71', background: 'rgba(46, 204, 113, 0.1)', padding: '2px 8px', borderRadius: '10px' }}>
-                          Real-time
+                          Interactive Live Demo
                         </span>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(0,0,0,0.3)', padding: '4px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.08)' }}>
-                        {['desktop', 'mobile'].map((mode) => (
-                          <button
-                            key={mode}
-                            type="button"
-                            onClick={() => setDemoViewport(mode)}
-                            style={{
-                              padding: '4px 12px',
-                              fontSize: '0.74rem',
-                              borderRadius: '7px',
-                              border: 'none',
-                              cursor: 'pointer',
-                              textTransform: 'capitalize',
-                              fontWeight: 600,
-                              background: demoViewport === mode ? 'linear-gradient(135deg, var(--wine), var(--brand-purple))' : 'transparent',
-                              color: demoViewport === mode ? '#fff' : 'rgba(255,255,255,0.6)',
-                              transition: 'all 0.2s ease'
-                            }}
-                          >
-                            {mode === 'desktop' ? '🖥️ Desktop' : '📱 Mobile'}
-                          </button>
-                        ))}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        <button
+                          type="button"
+                          onClick={handleUndoThemeEdit}
+                          disabled={themeUndoStack.length === 0}
+                          style={{
+                            padding: '5px 11px',
+                            fontSize: '0.75rem',
+                            borderRadius: '8px',
+                            border: '1px solid rgba(255,255,255,0.16)',
+                            background: 'rgba(255,255,255,0.06)',
+                            color: '#fff',
+                            cursor: themeUndoStack.length === 0 ? 'not-allowed' : 'pointer',
+                            opacity: themeUndoStack.length === 0 ? 0.45 : 1,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                            fontWeight: 600
+                          }}
+                        >
+                          <LuRotateCcw size={13} /> Undo {themeUndoStack.length > 0 ? `(${themeUndoStack.length})` : ''}
+                        </button>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: 'rgba(0,0,0,0.3)', padding: '4px', borderRadius: '10px', border: '1px solid rgba(255,255,255,0.08)' }}>
+                          {['desktop', 'mobile'].map((mode) => (
+                            <button
+                              key={mode}
+                              type="button"
+                              onClick={() => setDemoViewport(mode)}
+                              style={{
+                                padding: '4px 12px',
+                                fontSize: '0.74rem',
+                                borderRadius: '7px',
+                                border: 'none',
+                                cursor: 'pointer',
+                                textTransform: 'capitalize',
+                                fontWeight: 600,
+                                background: demoViewport === mode ? 'linear-gradient(135deg, var(--wine), var(--brand-purple))' : 'transparent',
+                                color: demoViewport === mode ? '#fff' : 'rgba(255,255,255,0.6)',
+                                transition: 'all 0.2s ease'
+                              }}
+                            >
+                              {mode === 'desktop' ? '🖥️ Desktop' : '📱 Mobile'}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     </div>
+
+                    {/* Interactive Click-to-Color Active Target Bar */}
+                    {(() => {
+                      const activeVal = selectedColorTarget.group === 'theme'
+                        ? (themeState[selectedColorTarget.key] || '#15173D')
+                        : (typographyState[selectedColorTarget.key] || '#E491C9');
+                      const updateActiveColor = (nextVal) => {
+                        if (selectedColorTarget.group === 'theme') {
+                          handleColorChange(selectedColorTarget.key, nextVal);
+                        } else {
+                          handleTypographyChange(selectedColorTarget.key, nextVal);
+                        }
+                      };
+                      return (
+                        <div
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            flexWrap: 'wrap',
+                            gap: '12px',
+                            padding: '10px 14px',
+                            marginBottom: '14px',
+                            borderRadius: '10px',
+                            background: 'rgba(228, 145, 201, 0.08)',
+                            border: '1px solid rgba(228, 145, 201, 0.35)'
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--brand-pink)', textTransform: 'uppercase' }}>
+                              Selected Element:
+                            </span>
+                            <strong style={{ color: '#fff', fontSize: '0.88rem' }}>{selectedColorTarget.label}</strong>
+                            <span style={{ fontSize: '0.74rem', color: 'rgba(255,255,255,0.6)' }}>({selectedColorTarget.desc})</span>
+                          </div>
+
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <input
+                              type="text"
+                              value={activeVal}
+                              onChange={(e) => updateActiveColor(e.target.value)}
+                              maxLength={7}
+                              placeholder="#000000"
+                              style={{
+                                width: '84px',
+                                padding: '5px 8px',
+                                fontSize: '0.8rem',
+                                fontFamily: 'monospace',
+                                color: '#fff',
+                                background: 'rgba(0,0,0,0.45)',
+                                border: '1px solid rgba(255,255,255,0.2)',
+                                borderRadius: '7px'
+                              }}
+                            />
+                            <input
+                              type="color"
+                              value={isValidHex(activeVal) ? activeVal : '#000000'}
+                              onChange={(e) => updateActiveColor(e.target.value)}
+                              style={{ border: 'none', background: 'transparent', width: '40px', height: '32px', cursor: 'pointer' }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })()}
 
                     {/* Browser Frame */}
                     <div
@@ -2653,15 +2777,20 @@ const AdminDashboard = () => {
                           </span>
                         </div>
 
-                        {/* Mini Hero Section */}
+                        {/* Mini Hero Section (Click any element to select & change its color) */}
                         <div
+                          onClick={() => setSelectedColorTarget({ group: 'theme', key: 'darkNavy', label: 'Website Background', desc: 'Main page, header & footer background' })}
+                          title="Click to edit Website Background color"
                           style={{
                             padding: demoViewport === 'mobile' ? '26px 16px' : '32px 24px',
                             textAlign: 'center',
+                            cursor: 'pointer',
                             borderBottom: `1px solid ${themeState.lightPurple || '#D8BFD8'}18`
                           }}
                         >
                           <span
+                            onClick={(e) => { e.stopPropagation(); setSelectedColorTarget({ group: 'typo', key: 'colorAccent', label: 'Accent / Highlight Color', desc: 'Badges, quotes & decorative markers' }); }}
+                            title="Click to edit Accent Color"
                             style={{
                               display: 'inline-block',
                               fontSize: '0.62rem',
@@ -2672,13 +2801,16 @@ const AdminDashboard = () => {
                               border: `1px solid ${themeState.brandPink || '#E491C9'}4D`,
                               padding: '3px 10px',
                               borderRadius: '14px',
-                              marginBottom: '10px'
+                              marginBottom: '10px',
+                              cursor: 'pointer'
                             }}
                           >
-                            ✦ Classical & Contemporary
+                            ✦ Classical &amp; Contemporary
                           </span>
 
                           <h2
+                            onClick={(e) => { e.stopPropagation(); setSelectedColorTarget({ group: 'typo', key: 'colorH1', label: 'Heading 1 (Hero & Titles)', desc: 'Main hero & page title color' }); }}
+                            title="Click to edit Heading 1 color"
                             style={{
                               fontFamily: typographyState.fontDisplay,
                               fontStyle: typographyState.headingStyle || 'normal',
@@ -2687,13 +2819,16 @@ const AdminDashboard = () => {
                               fontWeight: 800,
                               letterSpacing: '3px',
                               margin: '0 0 4px 0',
-                              lineHeight: 1.1
+                              lineHeight: 1.1,
+                              cursor: 'pointer'
                             }}
                           >
                             RUH
                           </h2>
 
                           <h4
+                            onClick={(e) => { e.stopPropagation(); setSelectedColorTarget({ group: 'typo', key: 'colorH3', label: 'Subheadings (H3 / H4)', desc: 'Subsections, card headers & labels' }); }}
+                            title="Click to edit Subheading color"
                             style={{
                               fontFamily: typographyState.fontSubheading || typographyState.fontDisplay,
                               color: typographyState.colorH3 || '#D4A0E8',
@@ -2701,33 +2836,40 @@ const AdminDashboard = () => {
                               letterSpacing: '3px',
                               textTransform: 'uppercase',
                               margin: '0 0 10px 0',
-                              fontWeight: 600
+                              fontWeight: 600,
+                              cursor: 'pointer'
                             }}
                           >
                             Dance Production
                           </h4>
 
                           <p
+                            onClick={(e) => { e.stopPropagation(); setSelectedColorTarget({ group: 'typo', key: 'colorBody', label: 'Paragraph & Body Text', desc: 'Standard text, paragraphs & lists' }); }}
+                            title="Click to edit Paragraph & Body Text color"
                             style={{
                               fontFamily: typographyState.fontBody,
                               color: typographyState.colorBody || themeState.lightGray || '#E8E0F0',
                               fontSize: '0.8rem',
                               maxWidth: '500px',
                               margin: '0 auto 16px',
-                              lineHeight: 1.55
+                              lineHeight: 1.55,
+                              cursor: 'pointer'
                             }}
                           >
-                            Bridging technical dance excellence with emotional healing. Experience Kathak, Contemporary, Ballet & Dance Movement Therapy.
+                            Bridging technical dance excellence with emotional healing. Experience Kathak, Contemporary, Ballet &amp; Dance Movement Therapy.
                           </p>
 
                           <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
                             <span
+                              onClick={(e) => { e.stopPropagation(); setSelectedColorTarget({ group: 'theme', key: 'wine', label: 'Button Color (Main)', desc: 'Primary buttons & active tabs' }); }}
+                              title="Click to edit Primary Button color"
                               style={{
                                 padding: '7px 18px',
                                 borderRadius: '24px',
                                 fontSize: '0.76rem',
                                 fontWeight: 600,
                                 color: '#fff',
+                                cursor: 'pointer',
                                 background: `linear-gradient(135deg, ${themeState.wine || '#8B1E3F'}, ${themeState.brandPink || '#E491C9'})`,
                                 boxShadow: `0 4px 14px ${themeState.brandPink || '#E491C9'}44`
                               }}

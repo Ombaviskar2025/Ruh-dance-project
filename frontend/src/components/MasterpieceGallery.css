@@ -14,12 +14,13 @@
 }
 
 .masterpiece-title {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display, 'Playfair Display', serif);
   font-size: 5rem;
   font-weight: 700;
-  background: linear-gradient(135deg, var(--brand-pink) 0%, var(--light-gray) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--typo-h2, var(--brand-pink));
+  background: none;
+  -webkit-background-clip: initial;
+  -webkit-text-fill-color: currentColor;
   margin-bottom: 60px;
   letter-spacing: -1px;
 }
@@ -205,8 +206,9 @@
 
 .masterpiece-subtitle {
   margin-top: 60px;
+  font-family: var(--font-body, 'Inter', sans-serif);
   font-size: 1.1rem;
-  color: #aaa;
+  color: var(--typo-body-muted, #aaa);
   font-weight: 300;
   max-width: 600px;
   margin-left: auto;

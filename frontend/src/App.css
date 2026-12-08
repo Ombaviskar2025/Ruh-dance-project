@@ -771,16 +771,15 @@
 }
 
 .hero-title-modern {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display, 'Playfair Display', serif);
   font-size: 3.5rem;
   font-weight: 700;
   margin-bottom: 20px;
-  background: linear-gradient(to right, var(--brand-pink), var(--light-gray), var(--brand-purple), var(--brand-pink));
-  background-size: 300% auto;
-  color: #fff;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: shimmerText 5s linear infinite, floatTitle 4s ease-in-out infinite;
+  color: var(--typo-h1-fallback, var(--brand-pink));
+  background: none;
+  -webkit-background-clip: initial;
+  -webkit-text-fill-color: currentColor;
+  animation: floatTitle 4s ease-in-out infinite;
   line-height: 1.2;
 }
 
@@ -1325,19 +1324,23 @@ input:-webkit-autofill:active {
 }
 
 .cinematic-main-title {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display, 'Playfair Display', serif);
   font-size: 4rem;
   margin: 0;
   font-weight: 400;
   letter-spacing: 1px;
+  color: var(--typo-h1-fallback, #fff);
+  background: none;
+  -webkit-background-clip: initial;
+  -webkit-text-fill-color: currentColor;
 }
 
 .cinematic-sub-title {
-  font-family: 'Inter', sans-serif;
+  font-family: var(--font-subheading, 'Inter', sans-serif);
   font-size: 1.5rem;
   margin: 10px 0 25px 0;
   font-weight: 400;
-  color: #f1f1f1;
+  color: var(--typo-h3, #f1f1f1);
 }
 
 .cinematic-buttons-row {

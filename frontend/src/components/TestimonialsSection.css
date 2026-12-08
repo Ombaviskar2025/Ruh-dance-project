@@ -10,7 +10,7 @@
 
 .testimonials-badge {
   background: rgba(114, 47, 55, 0.2);
-  color: var(--light-purple);
+  color: var(--typo-accent, var(--light-purple));
   border: 1px solid rgba(216, 191, 216, 0.3);
   padding: 6px 16px;
   border-radius: 20px;
@@ -20,13 +20,13 @@
   letter-spacing: 0.16em;
   margin-bottom: 20px;
   display: inline-block;
-  font-family: 'DM Sans', system-ui, sans-serif;
+  font-family: var(--font-body, 'DM Sans', system-ui, sans-serif);
 }
 
 .testimonials-title {
-  font-family: 'Cormorant Garamond', 'Playfair Display', serif;
+  font-family: var(--font-display, 'Cormorant Garamond', 'Playfair Display', serif);
   font-size: clamp(2rem, 4vw, 2.8rem);
-  color: #fff;
+  color: var(--typo-h2, #fff);
   margin: 0 0 15px 0;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -34,13 +34,13 @@
 }
 
 .testimonials-title span {
-  color: var(--brand-pink);
+  color: var(--typo-accent, var(--brand-pink));
   font-style: italic;
 }
 
 .testimonials-subtitle {
-  font-family: 'DM Sans', system-ui, sans-serif;
-  color: rgba(232, 224, 240, 0.65);
+  font-family: var(--font-body, 'DM Sans', system-ui, sans-serif);
+  color: var(--typo-body-muted, rgba(232, 224, 240, 0.65));
   font-size: 1.1rem;
   font-weight: 300;
   max-width: 600px;
@@ -203,9 +203,9 @@
 .testimonial-card:hover .rating-stars svg:nth-child(5) { transform: scale(1.25) rotate(6deg); transition-delay: 0.20s; }
 
 .testimonial-text {
-  font-family: 'Cormorant Garamond', 'Playfair Display', serif;
+  font-family: var(--font-body, 'Cormorant Garamond', 'Playfair Display', serif);
   font-size: 1.1rem;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--typo-body, rgba(255, 255, 255, 0.85));
   font-style: italic;
   font-weight: 400;
   line-height: 1.75;
@@ -217,7 +217,7 @@
 }
 
 .testimonial-card:hover .testimonial-text {
-  color: rgba(255, 255, 255, 0.95);
+  color: var(--typo-body, rgba(255, 255, 255, 0.95));
 }
 
 .student-info {
@@ -275,8 +275,8 @@
 
 .student-details h4 {
   margin: 0 0 4px 0;
-  color: #fff;
-  font-family: 'DM Sans', system-ui, sans-serif;
+  color: var(--typo-h4, #fff);
+  font-family: var(--font-subheading, 'DM Sans', system-ui, sans-serif);
   font-size: 0.95rem;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -284,11 +284,11 @@
 }
 
 .testimonial-card:hover .student-details h4 {
-  color: var(--brand-pink);
+  color: var(--typo-accent, var(--brand-pink));
 }
 
 .student-details span {
-  color: rgba(255, 255, 255, 0.5);
+  color: var(--typo-body-muted, rgba(255, 255, 255, 0.5));
   font-size: 0.8rem;
   text-transform: uppercase;
   letter-spacing: 1px;
