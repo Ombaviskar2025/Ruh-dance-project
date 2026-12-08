@@ -136,6 +136,96 @@ const SettingsSchema = new mongoose.Schema({
       type: String,
       default: '“To dance is to be out of yourself. Larger, more beautiful, more powerful.”'
     }
+  },
+  masterPage: {
+    heroTitle: { type: String, default: 'RUH' },
+    heroSubtitle: { type: String, default: 'DANCE PRODUCTION' },
+    heroButtonText: { type: String, default: 'Join Now' },
+    signatureTitle: { type: String, default: 'Signature Performances' },
+    signatureSubtitle: {
+      type: String,
+      default: 'A glimpse into our breathtaking choreography and award-winning productions.'
+    },
+    gurusTitle: { type: String, default: 'Gurus' },
+    gurusSubtitle: {
+      type: String,
+      default: 'These are brief profiles of the Gurus who form the bedrock of our productions. Their journeys and passion are a lighthouse, eternally illuminating a path towards the revival of Indian art forms.'
+    },
+    gurusEmptyText: { type: String, default: 'Gurus will appear here soon.' },
+    testimonialsBadge: { type: String, default: 'TESTIMONIALS' },
+    testimonialsTitle: { type: String, default: 'What Students Say' },
+    testimonialsSubtitle: {
+      type: String,
+      default: 'Hear from our students who transformed their dance journey and found their true expression.'
+    },
+    comparisonTitle: { type: String, default: 'Why Choose Ruh Dance?' },
+    comparisonSubtitle: {
+      type: String,
+      default: 'See how our holistic approach to dance education stands out from the rest.'
+    },
+    comparisonFeatureHeader: { type: String, default: 'Features' },
+    comparisonOtherHeader: { type: String, default: 'Other Academies' },
+    comparisonRuhHeader: { type: String, default: 'Ruh Dance Academy' },
+    comparisonFeatures: {
+      type: [
+        {
+          name: { type: String, required: true },
+          ruh: { type: Boolean, default: true },
+          other: { type: Boolean, default: false }
+        }
+      ],
+      default: [
+        { name: 'Professional Industry Trainers', ruh: true, other: false },
+        { name: 'Live Stage Performances', ruh: true, other: false },
+        { name: 'Dance Movement Therapy (DMT)', ruh: true, other: false },
+        { name: 'Flexible Timings', ruh: true, other: true },
+        { name: 'Personalized Attention', ruh: true, other: false },
+        { name: 'Certified Programs', ruh: true, other: false }
+      ]
+    },
+    marqueeItems: {
+      type: [String],
+      default: ['Semi-Classical', 'Ballet', 'Bollywood', 'Hip-Hop', 'Contemporary']
+    },
+    modernHeroTitle: { type: String, default: 'Where Classical Meets Modern Expression' },
+    modernHeroDescription: {
+      type: String,
+      default: 'Blending timeless traditions with contemporary innovation to create a language that transcends words.'
+    },
+    modernHeroButtonText: { type: String, default: 'Begin Your Journey →' },
+    faqTitle: { type: String, default: 'Frequently Asked Questions' },
+    faqs: {
+      type: [
+        {
+          question: { type: String, required: true },
+          answer: { type: String, required: true }
+        }
+      ],
+      default: [
+        {
+          question: 'What types of dance classes do you offer?',
+          answer: 'We offer a diverse range of styles including Semi-Classical, Ballet, Bollywood, Hip-Hop, and Contemporary. We also specialize in Dance Movement Therapy (DMT) for emotional and mental well-being.'
+        },
+        {
+          question: 'What are the fees and payment structures?',
+          answer: 'Our fees vary depending on the chosen dance style and the duration of the course. We offer flexible monthly and quarterly packages. For specific pricing, please reach out via our Inquiry Form or contact our studio directly.'
+        },
+        {
+          question: 'Do you provide opportunities for stage performances?',
+          answer: 'Absolutely! We believe the stage is where the soul speaks. We organize major annual productions and regular showcase events where every student gets the opportunity to perform professionally.'
+        },
+        {
+          question: 'How do I participate in Dance Movement Therapy (DMT)?',
+          answer: 'DMT sessions can be booked directly through the Student Dashboard once you are registered. We offer both group workshops and personalized one-on-one sessions focused on healing.'
+        },
+        {
+          question: 'How do I register or join?',
+          answer: "You can click the 'Join Now' button on our homepage to submit an inquiry, or create an account directly through the 'Sign In' portal. Once registered, you will get access to the Student Dashboard."
+        }
+      ]
+    },
+    inquiryModalTitle: { type: String, default: 'Join the Journey' },
+    inquirySubmitButtonText: { type: String, default: 'Submit Inquiry' }
   }
 }, { timestamps: true });
 

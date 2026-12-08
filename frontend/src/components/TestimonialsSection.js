@@ -2,8 +2,13 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import './TestimonialsSection.css';
 import { LuStar } from 'react-icons/lu';
+import { DEFAULT_MASTER_PAGE } from '../utils/masterPageDefaults';
+import InlineEditableText from './InlineEditableText';
 
-const TestimonialsSection = () => {
+const TestimonialsSection = ({ content, isEditable = false, onFieldChange }) => {
+  const testimonialsBadge = content?.testimonialsBadge ?? DEFAULT_MASTER_PAGE.testimonialsBadge;
+  const testimonialsTitle = content?.testimonialsTitle ?? DEFAULT_MASTER_PAGE.testimonialsTitle;
+  const testimonialsSubtitle = content?.testimonialsSubtitle ?? DEFAULT_MASTER_PAGE.testimonialsSubtitle;
   const [testimonials, setTestimonials] = useState([]);
 
   useEffect(() => {
@@ -43,13 +48,48 @@ const TestimonialsSection = () => {
     card.style.transform = '';
   };
 
-  if (testimonials.length === 0) return null; // Don't show if empty
+  if (testimonials.length === 0 && !isEditable) return null; // Don't show if empty
+
+  const renderHighlightedTitle = (title) => {
+    const idx = title.indexOf('Students');
+    if (idx === -1) return title;
+    return (
+      <>
+        {title.slice(0, idx)}
+        <span>Students</span>
+        {title.slice(idx + 'Students'.length)}
+      </>
+    );
+  };
 
   return (
     <section className="testimonials-wrapper fade-in">
-      <div className="testimonials-badge">TESTIMONIALS</div>
-      <h2 className="testimonials-title">What <span>Students</span> Say</h2>
-      <p className="testimonials-subtitle">Hear from our students who transformed their dance journey and found their true expression.</p>
+      <InlineEditableText
+        as="div"
+        className="testimonials-badge"
+        value={testimonialsBadge}
+        isEditable={isEditable}
+        onChange={(val) => onFieldChange && onFieldChange('testimonialsBadge', val)}
+      />
+      {isEditable ? (
+        <InlineEditableText
+          as="h2"
+          className="testimonials-title"
+          value={testimonialsTitle}
+          isEditable={isEditable}
+          onChange={(val) => onFieldChange && onFieldChange('testimonialsTitle', val)}
+        />
+      ) : (
+        <h2 className="testimonials-title">{renderHighlightedTitle(testimonialsTitle)}</h2>
+      )}
+      <InlineEditableText
+        as="p"
+        className="testimonials-subtitle"
+        value={testimonialsSubtitle}
+        isEditable={isEditable}
+        multiline
+        onChange={(val) => onFieldChange && onFieldChange('testimonialsSubtitle', val)}
+      />
       
       <div className="testimonials-grid">
         {testimonials.slice(0, 3).map((testim) => (

@@ -9,8 +9,64 @@ import TestimonialsSection from '../components/TestimonialsSection';
 import ComparisonSection from '../components/ComparisonSection';
 import FaqSection from '../components/FaqSection';
 import { resolveMediaUrl } from '../utils/media';
+import {
+  getCachedMasterPage,
+  cacheMasterPage,
+  mergeMasterPage
+} from '../utils/masterPageDefaults';
+import InlineEditableText from '../components/InlineEditableText';
 
-const Home = () => {
+const Home = ({ previewContent = null, isEditablePreview = false, onPreviewChange = null }) => {
+  const [masterPage, setMasterPage] = useState(() =>
+    previewContent ? mergeMasterPage(previewContent) : getCachedMasterPage()
+  );
+
+  useEffect(() => {
+    if (previewContent) {
+      setMasterPage(mergeMasterPage(previewContent));
+    }
+  }, [previewContent]);
+
+  useEffect(() => {
+    if (previewContent) return undefined;
+    const handleUpdated = (e) => {
+      if (e.detail) setMasterPage(mergeMasterPage(e.detail));
+    };
+    window.addEventListener('ruh-master-page-updated', handleUpdated);
+    return () => window.removeEventListener('ruh-master-page-updated', handleUpdated);
+  }, [previewContent]);
+
+  const activeContent = previewContent ? mergeMasterPage(previewContent) : masterPage;
+
+  const handleFieldChange = (field, value) => {
+    if (onPreviewChange) {
+      onPreviewChange({ ...activeContent, [field]: value });
+    }
+  };
+
+  const handleComparisonFeatureChange = (index, field, value) => {
+    if (!onPreviewChange) return;
+    const updated = activeContent.comparisonFeatures.map((item, idx) =>
+      idx === index ? { ...item, [field]: value } : item
+    );
+    onPreviewChange({ ...activeContent, comparisonFeatures: updated });
+  };
+
+  const handleFaqChange = (index, field, value) => {
+    if (!onPreviewChange) return;
+    const updated = activeContent.faqs.map((item, idx) =>
+      idx === index ? { ...item, [field]: value } : item
+    );
+    onPreviewChange({ ...activeContent, faqs: updated });
+  };
+
+  const handleMarqueeChange = (index, value) => {
+    if (!onPreviewChange) return;
+    const updated = activeContent.marqueeItems.map((item, idx) =>
+      idx === index ? value : item
+    );
+    onPreviewChange({ ...activeContent, marqueeItems: updated });
+  };
   const [showModal, setShowModal] = useState(false);
   const [formData, setFormData] = useState({
     fullName: '', phone: '', gender: '', age: '', danceStyle: '', email:'', interest:'', message:''
@@ -92,16 +148,26 @@ const Home = () => {
     }, { threshold: 0.15 });
 
     const hiddenElements = document.querySelectorAll('.scroll-reveal');
-    hiddenElements.forEach((el) => observerRef.current.observe(el));
+    if (previewContent) {
+      hiddenElements.forEach((el) => el.classList.add('scroll-active'));
+    } else {
+      hiddenElements.forEach((el) => observerRef.current.observe(el));
+    }
 
-    // Fetch admin-configured background video URL
+    // Fetch admin-configured background video URL and master page content
     const fetchVideoSettings = async () => {
       try {
         const API_BASE = process.env.NODE_ENV === 'development' ? 'http://localhost:5000' : 'https://ruh-dance-project.onrender.com';
         const res = await axios.get(`${API_BASE}/api/settings`);
-        if (res.data.success && res.data.data.homeVideoUrl) {
-          setHomeVideoUrl(res.data.data.homeVideoUrl);
-          localStorage.setItem('ruh_home_video_url', res.data.data.homeVideoUrl);
+        if (res.data.success && res.data.data) {
+          if (res.data.data.homeVideoUrl) {
+            setHomeVideoUrl(res.data.data.homeVideoUrl);
+            localStorage.setItem('ruh_home_video_url', res.data.data.homeVideoUrl);
+          }
+          if (res.data.data.masterPage && !previewContent) {
+            const cached = cacheMasterPage(res.data.data.masterPage);
+            setMasterPage(cached);
+          }
         }
       } catch (err) {
         console.log('Using default video URL');
@@ -112,7 +178,7 @@ const Home = () => {
     return () => {
       if (observerRef.current) observerRef.current.disconnect();
     };
-  }, []);
+  }, [previewContent]);
 
   // 4. Video Time Listeners (Re-attached on video URL/key changes)
   useEffect(() => {
@@ -258,11 +324,33 @@ const Home = () => {
         <div className="cinematic-video-overlay-gradient"></div>
         
         <div className="cinematic-titles-overlay">
-          <h1 className="cinematic-main-title">RUH</h1>
-          <h3 className="cinematic-sub-title">DANCE PRODUCTION</h3>
+          <InlineEditableText
+            as="h1"
+            className="cinematic-main-title"
+            value={activeContent.heroTitle}
+            isEditable={isEditablePreview}
+            onChange={(val) => handleFieldChange('heroTitle', val)}
+          />
+          <InlineEditableText
+            as="h3"
+            className="cinematic-sub-title"
+            value={activeContent.heroSubtitle}
+            isEditable={isEditablePreview}
+            onChange={(val) => handleFieldChange('heroSubtitle', val)}
+          />
           
           <div className="cinematic-buttons-row">
-            <button className="cinematic-btn primary-pink" onClick={() => setShowModal(true)}>Join Now</button>
+            <button
+              className="cinematic-btn primary-pink"
+              onClick={() => !isEditablePreview && setShowModal(true)}
+            >
+              <InlineEditableText
+                as="span"
+                value={activeContent.heroButtonText}
+                isEditable={isEditablePreview}
+                onChange={(val) => handleFieldChange('heroButtonText', val)}
+              />
+            </button>
           </div>
         </div>
 
@@ -279,50 +367,66 @@ const Home = () => {
 
       {/* MOBILE ONLY: Join Now Button Below Video */}
       <div className="mobile-join-below-video">
-        <button className="cinematic-btn primary-pink" onClick={() => setShowModal(true)}>Join Now</button>
+        <button className="cinematic-btn primary-pink" onClick={() => !isEditablePreview && setShowModal(true)}>
+          {activeContent.heroButtonText}
+        </button>
       </div>
 
       {/* Masterpieces Graphic Section */}
-      <div className="scroll-reveal" style={{ marginTop: '40px' }}>
-        <MasterpieceGallery />
+      <div className={`scroll-reveal ${previewContent ? 'scroll-active' : ''}`} style={{ marginTop: '40px' }}>
+        <MasterpieceGallery
+          content={activeContent}
+          isEditable={isEditablePreview}
+          onFieldChange={handleFieldChange}
+        />
       </div>
 
-      <div className="scroll-reveal">
-        <GurusSection />
+      <div className={`scroll-reveal ${previewContent ? 'scroll-active' : ''}`}>
+        <GurusSection
+          content={activeContent}
+          isEditable={isEditablePreview}
+          onFieldChange={handleFieldChange}
+        />
       </div>
 
-      <div className="scroll-reveal">
-        <TestimonialsSection />
+      <div className={`scroll-reveal ${previewContent ? 'scroll-active' : ''}`}>
+        <TestimonialsSection
+          content={activeContent}
+          isEditable={isEditablePreview}
+          onFieldChange={handleFieldChange}
+        />
       </div>
 
-      <div className="scroll-reveal">
-        <ComparisonSection />
+      <div className={`scroll-reveal ${previewContent ? 'scroll-active' : ''}`}>
+        <ComparisonSection
+          content={activeContent}
+          isEditable={isEditablePreview}
+          onFieldChange={handleFieldChange}
+          onComparisonFeatureChange={handleComparisonFeatureChange}
+        />
       </div>
 
       {/* Infinite Scrolling Marquee */}
-      <div className="marquee-container scroll-reveal">
-        <div className="marquee-content">
-          <span className="marquee-item">Semi-Classical</span>
-          <span className="marquee-item accent">❖</span>
-          <span className="marquee-item">Ballet</span>
-          <span className="marquee-item accent">❖</span>
-          <span className="marquee-item">Bollywood</span>
-          <span className="marquee-item accent">❖</span>
-          <span className="marquee-item">Hip-Hop</span>
-          <span className="marquee-item accent">❖</span>
-          <span className="marquee-item">Contemporary</span>
-          <span className="marquee-item accent">❖</span>
-          {/* Duplicate for infinite loop effect */}
-          <span className="marquee-item">Semi-Classical</span>
-          <span className="marquee-item accent">❖</span>
-          <span className="marquee-item">Ballet</span>
-          <span className="marquee-item accent">❖</span>
-          <span className="marquee-item">Bollywood</span>
-          <span className="marquee-item accent">❖</span>
-          <span className="marquee-item">Hip-Hop</span>
-          <span className="marquee-item accent">❖</span>
-          <span className="marquee-item">Contemporary</span>
-          <span className="marquee-item accent">❖</span>
+      <div className={`marquee-container scroll-reveal ${previewContent ? 'scroll-active' : ''}`}>
+        <div className="marquee-content" style={isEditablePreview ? { animation: 'none', flexWrap: 'wrap', justifyContent: 'center' } : undefined}>
+          {activeContent.marqueeItems.map((item, idx) => (
+            <React.Fragment key={`m1-${idx}`}>
+              <InlineEditableText
+                as="span"
+                className="marquee-item"
+                value={item}
+                isEditable={isEditablePreview}
+                onChange={(val) => handleMarqueeChange(idx, val)}
+              />
+              <span className="marquee-item accent">❖</span>
+            </React.Fragment>
+          ))}
+          {!isEditablePreview && activeContent.marqueeItems.map((item, idx) => (
+            <React.Fragment key={`m2-${idx}`}>
+              <span className="marquee-item">{item}</span>
+              <span className="marquee-item accent">❖</span>
+            </React.Fragment>
+          ))}
         </div>
       </div>
 
@@ -352,18 +456,43 @@ const Home = () => {
         </div>
 
         <div className="glass-hero-panel hover-3d-card">
-          <h2 className="hero-title-modern">Where Classical <br/> Meets Modern Expression</h2>
-          <p className="hero-desc-modern">
-            Blending timeless traditions with contemporary innovation to create a language that transcends words.
-          </p>
-          <button className="modern-btn animated-gradient-btn" onClick={() => setShowModal(true)}>
-            Begin Your Journey →
+          <InlineEditableText
+            as="h2"
+            className="hero-title-modern"
+            value={activeContent.modernHeroTitle}
+            isEditable={isEditablePreview}
+            multiline
+            onChange={(val) => handleFieldChange('modernHeroTitle', val)}
+          />
+          <InlineEditableText
+            as="p"
+            className="hero-desc-modern"
+            value={activeContent.modernHeroDescription}
+            isEditable={isEditablePreview}
+            multiline
+            onChange={(val) => handleFieldChange('modernHeroDescription', val)}
+          />
+          <button
+            className="modern-btn animated-gradient-btn"
+            onClick={() => !isEditablePreview && setShowModal(true)}
+          >
+            <InlineEditableText
+              as="span"
+              value={activeContent.modernHeroButtonText}
+              isEditable={isEditablePreview}
+              onChange={(val) => handleFieldChange('modernHeroButtonText', val)}
+            />
           </button>
         </div>
       </div>
 
-      <div className="scroll-reveal" style={{ marginTop: '40px', marginBottom: '80px' }}>
-        <FaqSection />
+      <div className={`scroll-reveal ${previewContent ? 'scroll-active' : ''}`} style={{ marginTop: '40px', marginBottom: '80px' }}>
+        <FaqSection
+          content={activeContent}
+          isEditable={isEditablePreview}
+          onFieldChange={handleFieldChange}
+          onFaqChange={handleFaqChange}
+        />
       </div>
 
       {/* Modern Glass Inquiry Modal */}
@@ -371,7 +500,7 @@ const Home = () => {
         <div className="modern-modal-overlay">
           <div className="modern-modal-content">
             <button className="modern-close-btn" onClick={() => setShowModal(false)}>&times;</button>
-            <h3>Join the Journey</h3>
+            <h3>{activeContent.inquiryModalTitle}</h3>
 
             <form onSubmit={handleSubmit} className="inquiry-form">
               <input type="text" placeholder="Full Name" required 
@@ -492,7 +621,7 @@ const Home = () => {
             />
 
             <button type="submit" className="modern-btn animated-gradient-btn" style={{ width: '100%', marginTop: '10px' }}>
-              Submit Inquiry
+              {activeContent.inquirySubmitButtonText}
             </button>
           </form>
           </div>

@@ -3,8 +3,13 @@ import axios from 'axios';
 import { LuInstagram } from 'react-icons/lu';
 import './GurusSection.css';
 import { resolveMediaUrl } from '../utils/media';
+import { DEFAULT_MASTER_PAGE } from '../utils/masterPageDefaults';
+import InlineEditableText from './InlineEditableText';
 
-const GurusSection = () => {
+const GurusSection = ({ content, isEditable = false, onFieldChange }) => {
+  const gurusTitle = content?.gurusTitle ?? DEFAULT_MASTER_PAGE.gurusTitle;
+  const gurusSubtitle = content?.gurusSubtitle ?? DEFAULT_MASTER_PAGE.gurusSubtitle;
+  const gurusEmptyText = content?.gurusEmptyText ?? DEFAULT_MASTER_PAGE.gurusEmptyText;
   const [gurus, setGurus] = useState([]);
   const [selectedGuru, setSelectedGuru] = useState(null);
 
@@ -23,10 +28,21 @@ const GurusSection = () => {
   return (
     <div className="gurus-section-wrapper">
       <div className="gurus-header">
-        <h2 className="gurus-title">Gurus</h2>
-        <p className="gurus-subtitle">
-          These are brief profiles of the Gurus who form the bedrock of our productions. Their journeys and passion are a lighthouse, eternally illuminating a path towards the revival of Indian art forms.
-        </p>
+        <InlineEditableText
+          as="h2"
+          className="gurus-title"
+          value={gurusTitle}
+          isEditable={isEditable}
+          onChange={(val) => onFieldChange && onFieldChange('gurusTitle', val)}
+        />
+        <InlineEditableText
+          as="p"
+          className="gurus-subtitle"
+          value={gurusSubtitle}
+          isEditable={isEditable}
+          multiline
+          onChange={(val) => onFieldChange && onFieldChange('gurusSubtitle', val)}
+        />
       </div>
 
       <div className="gurus-grid">
@@ -55,7 +71,13 @@ const GurusSection = () => {
             </div>
           ))
         ) : (
-          <p style={{ color: '#888', fontStyle: 'italic' }}>Gurus will appear here soon.</p>
+          <InlineEditableText
+            as="p"
+            style={{ color: '#888', fontStyle: 'italic' }}
+            value={gurusEmptyText}
+            isEditable={isEditable}
+            onChange={(val) => onFieldChange && onFieldChange('gurusEmptyText', val)}
+          />
         )}
       </div>
 

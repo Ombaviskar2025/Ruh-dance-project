@@ -2,9 +2,13 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
 import { LuPlay, LuX, LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import { resolveMediaUrl, getYouTubeId, getVideoPosterUrl } from '../utils/media';
+import { DEFAULT_MASTER_PAGE } from '../utils/masterPageDefaults';
+import InlineEditableText from './InlineEditableText';
 import './MasterpieceGallery.css';
 
-const MasterpieceGallery = () => {
+const MasterpieceGallery = ({ content, isEditable = false, onFieldChange }) => {
+  const signatureTitle = content?.signatureTitle ?? DEFAULT_MASTER_PAGE.signatureTitle;
+  const signatureSubtitle = content?.signatureSubtitle ?? DEFAULT_MASTER_PAGE.signatureSubtitle;
   const [displayItems, setDisplayItems] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedIndex, setSelectedIndex] = useState(null);
@@ -229,7 +233,13 @@ const MasterpieceGallery = () => {
       <div className="ambient-orb orb-2"></div>
       
       <div className="masterpiece-section">
-        <h2 className="masterpiece-title">Signature Performances</h2>
+        <InlineEditableText
+          as="h2"
+          className="masterpiece-title"
+          value={signatureTitle}
+          isEditable={isEditable}
+          onChange={(val) => onFieldChange && onFieldChange('signatureTitle', val)}
+        />
         
         <div
           className="gallery-viewport"
@@ -343,9 +353,14 @@ const MasterpieceGallery = () => {
           </div>
         </div>
         
-        <p className="masterpiece-subtitle text-reveal">
-          A glimpse into our breathtaking choreography and award-winning productions.
-        </p>
+        <InlineEditableText
+          as="p"
+          className="masterpiece-subtitle text-reveal"
+          value={signatureSubtitle}
+          isEditable={isEditable}
+          multiline
+          onChange={(val) => onFieldChange && onFieldChange('signatureSubtitle', val)}
+        />
       </div>
 
       {/* In-Page Media Lightbox Modal */}

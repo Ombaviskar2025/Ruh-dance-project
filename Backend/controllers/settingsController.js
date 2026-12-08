@@ -153,6 +153,22 @@ exports.updateSettings = async (req, res) => {
       }
     }
 
+    if (req.body.masterPage !== undefined) {
+      let mpObj = req.body.masterPage;
+      if (typeof mpObj === 'string') {
+        try {
+          mpObj = JSON.parse(mpObj);
+        } catch (e) {
+          console.error('Master Page JSON parsing failed', e);
+        }
+      }
+      if (mpObj && typeof mpObj === 'object') {
+        const currentMp = settings.masterPage ? settings.masterPage.toObject() : {};
+        settings.masterPage = { ...currentMp, ...mpObj };
+        settings.markModified('masterPage');
+      }
+    }
+
     await settings.save();
     res.status(200).json({ success: true, data: settings });
   } catch (err) {

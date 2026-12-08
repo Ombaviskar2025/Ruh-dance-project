@@ -12,6 +12,7 @@ import {
   getLogoBorderRadius,
   applyLogoSideEffects,
 } from './utils/logoDefaults';
+import { cacheMasterPage } from './utils/masterPageDefaults';
 
 // Lazy load all heavy page components for massive performance boost
 const Home = lazy(() => import('./pages/Home'));
@@ -100,6 +101,9 @@ function App() {
           if (res.data.data.logo) {
             const updatedLogo = applyLogoSideEffects(res.data.data.logo);
             setLogoSettings(updatedLogo);
+          }
+          if (res.data.data.masterPage) {
+            cacheMasterPage(res.data.data.masterPage);
           }
         }
       } catch (err) {
