@@ -41,6 +41,7 @@ const MasterPageAdmin = ({ initialContent, onSaved }) => {
 
   const [openSections, setOpenSections] = useState({
     hero: true,
+    soul: false,
     signature: false,
     gurus: false,
     testimonials: false,
@@ -416,6 +417,49 @@ const MasterPageAdmin = ({ initialContent, onSaved }) => {
                         onChange={(e) => handleFieldChange('heroButtonText', e.target.value)}
                       />
                     </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 2. Editorial Soul Showcase */}
+            <div className="master-section-card">
+              {renderSectionHeader('soul', '2. Language Your Soul Section', 'Headline & 2 Columns')}
+              {openSections.soul && (
+                <div className="master-section-body">
+                  <div className="master-field-grid">
+                    <div className="master-field">
+                      <label>Bold Uppercase Title</label>
+                      <input
+                        className="master-input"
+                        value={draft.soulBoldTitle}
+                        onChange={(e) => handleFieldChange('soulBoldTitle', e.target.value)}
+                      />
+                    </div>
+                    <div className="master-field">
+                      <label>Italic Serif Title</label>
+                      <input
+                        className="master-input"
+                        value={draft.soulItalicTitle}
+                        onChange={(e) => handleFieldChange('soulItalicTitle', e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div className="master-field">
+                    <label>Left Column Paragraph</label>
+                    <textarea
+                      className="master-textarea"
+                      value={draft.soulLeftParagraph}
+                      onChange={(e) => handleFieldChange('soulLeftParagraph', e.target.value)}
+                    />
+                  </div>
+                  <div className="master-field">
+                    <label>Right Column Paragraph</label>
+                    <textarea
+                      className="master-textarea"
+                      value={draft.soulRightParagraph}
+                      onChange={(e) => handleFieldChange('soulRightParagraph', e.target.value)}
+                    />
                   </div>
                 </div>
               )}

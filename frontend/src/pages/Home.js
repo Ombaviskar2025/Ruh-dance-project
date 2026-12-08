@@ -3,6 +3,7 @@ import axios from 'axios';
 import { LuPause, LuPlay, LuVolumeX, LuVolume2 } from 'react-icons/lu';
 import '../App.css';
 import MasterpieceGallery from '../components/MasterpieceGallery';
+import SoulLanguageSection from '../components/SoulLanguageSection';
 import WhatsAppSuccessPopup from '../components/WhatsAppSuccessPopup';
 import GurusSection from '../components/GurusSection';
 import TestimonialsSection from '../components/TestimonialsSection';
@@ -370,6 +371,15 @@ const Home = ({ previewContent = null, isEditablePreview = false, onPreviewChang
         <button className="cinematic-btn primary-pink" onClick={() => !isEditablePreview && setShowModal(true)}>
           {activeContent.heroButtonText}
         </button>
+      </div>
+
+      {/* Editorial Soul Showcase Section */}
+      <div className={`scroll-reveal ${previewContent ? 'scroll-active' : ''}`}>
+        <SoulLanguageSection
+          content={activeContent}
+          isEditable={isEditablePreview}
+          onFieldChange={handleFieldChange}
+        />
       </div>
 
       {/* Masterpieces Graphic Section */}
