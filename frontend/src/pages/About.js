@@ -27,7 +27,14 @@ const About = ({ previewContent = null, isEditablePreview = false, onPreviewChan
       try {
         const res = await axios.get('https://ruh-dance-project.onrender.com/api/settings?noCache=1');
         if (res.data?.success && res.data?.data?.aboutPage) {
-          const cached = cacheAboutPage(res.data.data.aboutPage);
+          const incoming = mergeAboutPage(res.data.data.aboutPage);
+          const local = getCachedAboutPage();
+          const merged = {
+            ...incoming,
+            media: incoming.media.length > 0 ? incoming.media : local.media,
+            founderMedia: incoming.founderMedia.length > 0 ? incoming.founderMedia : local.founderMedia
+          };
+          const cached = cacheAboutPage(merged);
           setAboutPage(cached);
         }
       } catch {

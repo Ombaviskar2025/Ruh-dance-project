@@ -36,7 +36,15 @@ const PurposeVision = () => {
       try {
         const res = await axios.get(`${API_BASE}/api/settings`);
         if (res.data?.success && res.data?.data?.purposeVision) {
-          const merged = mergePurposeVision(res.data.data.purposeVision);
+          const incoming = mergePurposeVision(res.data.data.purposeVision);
+          let cached = null;
+          try {
+            cached = JSON.parse(localStorage.getItem('ruh_purpose_vision') || 'null');
+          } catch {}
+          const merged = {
+            ...incoming,
+            media: incoming.media.length > 0 ? incoming.media : (Array.isArray(cached?.media) ? cached.media : [])
+          };
           setContent(merged);
           localStorage.setItem('ruh_purpose_vision', JSON.stringify(merged));
         }

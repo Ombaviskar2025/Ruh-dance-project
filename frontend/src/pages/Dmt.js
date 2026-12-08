@@ -59,7 +59,15 @@ const Dmt = () => {
       try {
         const res = await axios.get('https://ruh-dance-project.onrender.com/api/settings?noCache=1');
         if (res.data?.success && res.data?.data?.dmtPage) {
-          setDmtPage(cacheDmtPage(res.data.data.dmtPage));
+          const incoming = mergeDmtPage(res.data.data.dmtPage);
+          const local = getCachedDmtPage();
+          const merged = {
+            ...incoming,
+            media: incoming.media.length > 0 ? incoming.media : local.media,
+            heroBackgroundUrl: incoming.heroBackgroundUrl || local.heroBackgroundUrl,
+            heroBackgroundType: incoming.heroBackgroundUrl ? incoming.heroBackgroundType : local.heroBackgroundType
+          };
+          setDmtPage(cacheDmtPage(merged));
         }
       } catch {
         // Fallback silently
