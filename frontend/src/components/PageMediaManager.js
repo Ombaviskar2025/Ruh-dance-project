@@ -102,6 +102,14 @@ const PageMediaManager = ({ media = [], onChange, title = 'Photos & Videos' }) =
     onChange(items.filter((_, idx) => idx !== index));
   };
 
+  const handleMove = (index, direction) => {
+    const target = index + direction;
+    if (target < 0 || target >= items.length) return;
+    const next = [...items];
+    [next[index], next[target]] = [next[target], next[index]];
+    onChange(next);
+  };
+
   const handleCaptionChange = (index, nextCaption) => {
     onChange(items.map((item, idx) => (idx === index ? { ...item, caption: nextCaption } : item)));
   };
@@ -277,6 +285,28 @@ const PageMediaManager = ({ media = [], onChange, title = 'Photos & Videos' }) =
                 </button>
               </div>
               <div style={{ padding: '8px' }}>
+                <div style={{ display: 'flex', gap: '6px', marginBottom: '6px' }}>
+                  <button
+                    type="button"
+                    className="master-small-btn"
+                    disabled={idx === 0}
+                    onClick={() => handleMove(idx, -1)}
+                    title="Move Left / Up"
+                    style={{ flex: 1, padding: '4px 6px', fontSize: '0.75rem' }}
+                  >
+                    ← Move Up
+                  </button>
+                  <button
+                    type="button"
+                    className="master-small-btn"
+                    disabled={idx === items.length - 1}
+                    onClick={() => handleMove(idx, 1)}
+                    title="Move Right / Down"
+                    style={{ flex: 1, padding: '4px 6px', fontSize: '0.75rem' }}
+                  >
+                    Move Down →
+                  </button>
+                </div>
                 <input
                   type="text"
                   className="modal-form-input"
