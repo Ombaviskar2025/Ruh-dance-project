@@ -470,7 +470,13 @@ const AdminDashboard = () => {
           });
         }
         if (settingsRes.data.data.purposeVision) {
-          const mergedPv = mergePurposeVision(settingsRes.data.data.purposeVision);
+          const incomingPv = mergePurposeVision(settingsRes.data.data.purposeVision);
+          let localPv = null;
+          try { localPv = JSON.parse(localStorage.getItem('ruh_purpose_vision') || 'null'); } catch {}
+          const mergedPv = {
+            ...incomingPv,
+            media: incomingPv.media.length > 0 ? incomingPv.media : (Array.isArray(localPv?.media) ? localPv.media : [])
+          };
           setPurposeVisionState(mergedPv);
           localStorage.setItem('ruh_purpose_vision', JSON.stringify(mergedPv));
         }
@@ -479,11 +485,24 @@ const AdminDashboard = () => {
           setMasterPageState(mergedMp);
         }
         if (settingsRes.data.data.aboutPage) {
-          const mergedAbout = cacheAboutPage(settingsRes.data.data.aboutPage);
+          const incomingAbout = mergeAboutPage(settingsRes.data.data.aboutPage);
+          const localAbout = getCachedAboutPage();
+          const mergedAbout = cacheAboutPage({
+            ...incomingAbout,
+            media: incomingAbout.media.length > 0 ? incomingAbout.media : localAbout.media,
+            founderMedia: incomingAbout.founderMedia.length > 0 ? incomingAbout.founderMedia : localAbout.founderMedia
+          });
           setAboutPageState(mergedAbout);
         }
         if (settingsRes.data.data.dmtPage) {
-          const mergedDmt = cacheDmtPage(settingsRes.data.data.dmtPage);
+          const incomingDmt = mergeDmtPage(settingsRes.data.data.dmtPage);
+          const localDmt = getCachedDmtPage();
+          const mergedDmt = cacheDmtPage({
+            ...incomingDmt,
+            media: incomingDmt.media.length > 0 ? incomingDmt.media : localDmt.media,
+            heroBackgroundUrl: incomingDmt.heroBackgroundUrl || localDmt.heroBackgroundUrl,
+            heroBackgroundType: incomingDmt.heroBackgroundUrl ? incomingDmt.heroBackgroundType : localDmt.heroBackgroundType
+          });
           setDmtPageState(mergedDmt);
         }
         if (settingsRes.data.data.productionsPage) {
