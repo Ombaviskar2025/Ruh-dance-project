@@ -9,7 +9,8 @@ export const DEFAULT_ABOUT_PAGE = {
   missionDescription:
     'Empowering dancers through Dance Movement Therapy (DMT) and world-class production standards to tell stories that matter.',
   valuesTitle: 'Our Core Values',
-  coreValues: ['Authenticity', 'Inclusivity', 'Healing', 'Excellence']
+  coreValues: ['Authenticity', 'Inclusivity', 'Healing', 'Excellence'],
+  media: []
 };
 
 export const ABOUT_PAGE_CACHE_KEY = 'ruh_about_page';
@@ -27,7 +28,16 @@ export const mergeAboutPage = (incoming) => {
     coreValues:
       Array.isArray(incoming.coreValues) && incoming.coreValues.length > 0
         ? incoming.coreValues.map((v) => String(v ?? ''))
-        : [...DEFAULT_ABOUT_PAGE.coreValues]
+        : [...DEFAULT_ABOUT_PAGE.coreValues],
+    media: Array.isArray(incoming.media)
+      ? incoming.media
+          .filter((item) => item && item.url)
+          .map((item) => ({
+            url: String(item.url),
+            mediaType: item.mediaType === 'video' ? 'video' : 'image',
+            caption: String(item.caption || '')
+          }))
+      : []
   };
 };
 

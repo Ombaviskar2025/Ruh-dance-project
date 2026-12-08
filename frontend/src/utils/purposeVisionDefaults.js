@@ -42,7 +42,8 @@ export const DEFAULT_PURPOSE_VISION = {
         'Cementing the "RUH" name as the gold standard in dance education—synonymous with discipline, cultural reverence, and boundless creative freedom.'
     }
   ],
-  quote: '“To dance is to be out of yourself. Larger, more beautiful, more powerful.”'
+  quote: '“To dance is to be out of yourself. Larger, more beautiful, more powerful.”',
+  media: []
 };
 
 export const mergePurposeVision = (incoming) => {
@@ -61,6 +62,15 @@ export const mergePurposeVision = (incoming) => {
       : DEFAULT_PURPOSE_VISION.purposePoints.map((p) => ({ ...p })),
     visionPoints: Array.isArray(incoming.visionPoints) && incoming.visionPoints.length > 0
       ? incoming.visionPoints.map((p) => ({ title: p.title || '', description: p.description || '' }))
-      : DEFAULT_PURPOSE_VISION.visionPoints.map((p) => ({ ...p }))
+      : DEFAULT_PURPOSE_VISION.visionPoints.map((p) => ({ ...p })),
+    media: Array.isArray(incoming.media)
+      ? incoming.media
+          .filter((item) => item && item.url)
+          .map((item) => ({
+            url: String(item.url),
+            mediaType: item.mediaType === 'video' ? 'video' : 'image',
+            caption: String(item.caption || '')
+          }))
+      : []
   };
 };

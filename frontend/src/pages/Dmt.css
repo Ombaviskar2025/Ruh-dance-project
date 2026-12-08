@@ -689,7 +689,7 @@
 
 .dmt-section-title {
   font-family: var(--font-display, 'Playfair Display', serif) !important;
-  color: var(--typo-h2, #ffffff) !important;
+  color: var(--typo-h1-fallback, var(--typo-h2, #ffffff)) !important;
 }
 
 .dmt-body-text {
@@ -710,16 +710,17 @@
 
 .dmt-benefit-title {
   font-family: var(--font-subheading, var(--font-display)) !important;
-  color: var(--typo-h3, var(--brand-pink)) !important;
+  color: var(--typo-h1-fallback, var(--typo-h3, var(--brand-pink))) !important;
 }
 
 .dmt-benefit-desc {
   color: var(--typo-body, rgba(255,255,255,0.6)) !important;
 }
 
-.dmt-format-card h3 {
+.dmt-format-card h3,
+.dmt-format-card h4 {
   font-family: var(--font-subheading, var(--font-display)) !important;
-  color: var(--typo-h3, var(--brand-pink)) !important;
+  color: var(--typo-h1-fallback, var(--typo-h3, var(--brand-pink))) !important;
 }
 
 .dmt-format-card p {

@@ -27,6 +27,7 @@ import {
 import ReportAdmin from '../components/ReportAdmin';
 import MasterPageAdmin from '../components/MasterPageAdmin';
 import AboutPageAdmin from '../components/AboutPageAdmin';
+import PageMediaManager from '../components/PageMediaManager';
 import {
   getCachedMasterPage,
   cacheMasterPage,
@@ -37,6 +38,12 @@ import {
   cacheAboutPage,
   mergeAboutPage
 } from '../utils/aboutPageDefaults';
+import {
+  DEFAULT_DMT_PAGE,
+  getCachedDmtPage,
+  cacheDmtPage,
+  mergeDmtPage
+} from '../utils/dmtPageDefaults';
 
 const DEFAULT_GALLERY_CATEGORIES = [
   'Dance Videos',
@@ -213,13 +220,26 @@ const AdminDashboard = () => {
   
   // Production Edit State
   const [editingProd, setEditingProd] = useState(null);
-  const [editFormData, setEditFormData] = useState({ title: '', year: '', subtitle: ''});
+  const [editFormData, setEditFormData] = useState({ title: '', year: '', subtitle: '', description: '', image: '', videoUrl: '' });
   const [newImageFile, setNewImageFile] = useState(null);
+  const [editProdVideoFile, setEditProdVideoFile] = useState(null);
 
   // Production Add State
   const [showAddProdModal, setShowAddProdModal] = useState(false);
-  const [newProdFormData, setNewProdFormData] = useState({ title: '', year: '', subtitle: ''});
+  const [newProdFormData, setNewProdFormData] = useState({ title: '', year: '', subtitle: '', description: '', image: '', videoUrl: '' });
   const [addProdImageFile, setAddProdImageFile] = useState(null);
+  const [newProdVideoFile, setNewProdVideoFile] = useState(null);
+
+  // Productions Page Header State
+  const [productionsPageState, setProductionsPageState] = useState({
+    pageTitle: 'Stage Productions',
+    pageSubtitle: 'WHERE STORYTELLING MEETS SPECTACLE'
+  });
+  const [isSavingProdPage, setIsSavingProdPage] = useState(false);
+
+  // DMT Page State
+  const [dmtPageState, setDmtPageState] = useState(() => getCachedDmtPage());
+  const [isSavingDmtPage, setIsSavingDmtPage] = useState(false);
 
   // Style State
   const [showStyleModal, setShowStyleModal] = useState(false);
@@ -462,6 +482,13 @@ const AdminDashboard = () => {
           const mergedAbout = cacheAboutPage(settingsRes.data.data.aboutPage);
           setAboutPageState(mergedAbout);
         }
+        if (settingsRes.data.data.dmtPage) {
+          const mergedDmt = cacheDmtPage(settingsRes.data.data.dmtPage);
+          setDmtPageState(mergedDmt);
+        }
+        if (settingsRes.data.data.productionsPage) {
+          setProductionsPageState(prev => ({ ...prev, ...settingsRes.data.data.productionsPage }));
+        }
         if (settingsRes.data.data.logo) {
           const mergedLogo = applyLogoSideEffects(settingsRes.data.data.logo);
           setLogoState(mergedLogo);
@@ -598,25 +625,41 @@ const AdminDashboard = () => {
     formData.append('title', newProdFormData.title);
     formData.append('year', newProdFormData.year);
     formData.append('subtitle', newProdFormData.subtitle);
+    formData.append('description', newProdFormData.description || '');
     if (addProdImageFile) {
       formData.append('image', addProdImageFile);
     } else if (newProdFormData.image) {
       formData.append('imageUrl', newProdFormData.image);
+    }
+    if (newProdVideoFile) {
+      formData.append('video', newProdVideoFile);
+    } else if (newProdFormData.videoUrl) {
+      formData.append('videoUrl', newProdFormData.videoUrl);
     }
 
     try {
       await axios.post('https://ruh-dance-project.onrender.com/api/productions', formData, { headers: { ...config.headers } });
       alert('Production Added!');
       setShowAddProdModal(false);
-      setNewProdFormData({ title: '', year: '', subtitle: ''});
+      setNewProdFormData({ title: '', year: '', subtitle: '', description: '', image: '', videoUrl: '' });
       setAddProdImageFile(null);
+      setNewProdVideoFile(null);
       fetchData();
     } catch (err) { alert('Failed to add production'); }
   };
 
   const handleEditProdClick = (prod) => {
     setEditingProd(prod);
-    setEditFormData({ title: prod.title, year: prod.year, subtitle: prod.subtitle || '', image: prod.image });
+    setEditFormData({
+      title: prod.title || '',
+      year: prod.year || '',
+      subtitle: prod.subtitle || '',
+      description: prod.description || '',
+      image: prod.image || '',
+      videoUrl: prod.videoUrl || ''
+    });
+    setNewImageFile(null);
+    setEditProdVideoFile(null);
   };
 
   const handleUpdateProduction = async (e) => {
@@ -625,10 +668,16 @@ const AdminDashboard = () => {
     formData.append('title', editFormData.title);
     formData.append('year', editFormData.year);
     formData.append('subtitle', editFormData.subtitle);
+    formData.append('description', editFormData.description || '');
     if (newImageFile) {
       formData.append('image', newImageFile);
-    } else if (editFormData.image) {
+    } else if (editFormData.image !== undefined) {
       formData.append('imageUrl', editFormData.image);
+    }
+    if (editProdVideoFile) {
+      formData.append('video', editProdVideoFile);
+    } else if (editFormData.videoUrl !== undefined) {
+      formData.append('videoUrl', editFormData.videoUrl);
     }
 
     try {
@@ -637,6 +686,49 @@ const AdminDashboard = () => {
         setEditingProd(null);
         fetchData(); 
     } catch (err) { alert("Update failed."); }
+  };
+
+  const handleSaveProductionsPageHeader = async (e) => {
+    e.preventDefault();
+    setIsSavingProdPage(true);
+    try {
+      const res = await axios.post(
+        'https://ruh-dance-project.onrender.com/api/settings',
+        { productionsPage: productionsPageState },
+        config
+      );
+      if (res.data?.success) {
+        window.dispatchEvent(new CustomEvent('ruh-productions-page-updated', { detail: productionsPageState }));
+        alert('Productions page header updated!');
+      }
+    } catch (err) {
+      alert('Failed to update header: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setIsSavingProdPage(false);
+    }
+  };
+
+  const handleSaveDmtPage = async (e) => {
+    e.preventDefault();
+    setIsSavingDmtPage(true);
+    const cleaned = mergeDmtPage(dmtPageState);
+    try {
+      const res = await axios.post(
+        'https://ruh-dance-project.onrender.com/api/settings',
+        { dmtPage: cleaned },
+        config
+      );
+      if (res.data?.success) {
+        const cached = cacheDmtPage(cleaned);
+        setDmtPageState(cached);
+        alert('DMT Page updated on live website!');
+      }
+    } catch (err) {
+      cacheDmtPage(cleaned);
+      alert('Saved locally, but server sync failed: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setIsSavingDmtPage(false);
+    }
   };
 
   const handleDeleteProduction = async (id) => {
@@ -1554,6 +1646,7 @@ const AdminDashboard = () => {
             <SidebarItem Icon={LuCrown} label="Logo" isActive={activeTab === 'Logo'} onClick={() => { setActiveTab('Logo'); setIsSidebarOpen(false); }} />
             <SidebarItem Icon={LuSparkles} label="Purpose & Vision" isActive={activeTab === 'Purpose & Vision'} onClick={() => { setActiveTab('Purpose & Vision'); setIsSidebarOpen(false); }} />
             <SidebarItem Icon={LuBookmark} label="About" isActive={activeTab === 'About'} onClick={() => { setActiveTab('About'); setIsSidebarOpen(false); }} />
+            <SidebarItem Icon={LuImage} label="DMT Page" isActive={activeTab === 'DMT Page'} onClick={() => { setActiveTab('DMT Page'); setIsSidebarOpen(false); }} />
             <SidebarItem Icon={LuEye} label="Master Page" isActive={activeTab === 'Master Page'} onClick={() => { setActiveTab('Master Page'); setIsSidebarOpen(false); }} />
             <SidebarItem Icon={LuPalette} label="Theme" isActive={activeTab === 'Theme'} onClick={() => { setActiveTab('Theme'); setIsSidebarOpen(false); }} />
           </nav>
@@ -1837,12 +1930,41 @@ const AdminDashboard = () => {
         {activeTab === 'Productions' && (
           <div className="fade-in" style={{ padding: '10px 0' }}>
             <header style={{ textAlign: 'center', marginBottom: '30px', position: 'relative' }}>
-              <h2 className="dashboard-section-title">Stage Productions</h2>
-              <p className="dashboard-section-subtitle">WHERE STORYTELLING MEETS SPECTACLE</p>
+              <h2 className="dashboard-section-title">{productionsPageState.pageTitle}</h2>
+              <p className="dashboard-section-subtitle">{productionsPageState.pageSubtitle}</p>
               <button className="add-btn add-btn-right-desktop" onClick={() => setShowAddProdModal(true)}>
                 <LuPlus /> Add Production
               </button>
             </header>
+
+            <section className="management-card-premium" style={{ maxWidth: '1100px', margin: '0 auto 30px' }}>
+              <form onSubmit={handleSaveProductionsPageHeader} style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                <div style={{ flex: 1, minWidth: '220px' }}>
+                  <label style={{ display: 'block', fontSize: '0.8rem', marginBottom: '5px', color: 'var(--typo-body-muted, #ccc)' }}>Page Title</label>
+                  <input
+                    className="modal-form-input"
+                    required
+                    value={productionsPageState.pageTitle}
+                    onChange={(e) => setProductionsPageState({ ...productionsPageState, pageTitle: e.target.value })}
+                    style={{ marginBottom: 0 }}
+                  />
+                </div>
+                <div style={{ flex: 2, minWidth: '260px' }}>
+                  <label style={{ display: 'block', fontSize: '0.8rem', marginBottom: '5px', color: 'var(--typo-body-muted, #ccc)' }}>Page Subtitle</label>
+                  <input
+                    className="modal-form-input"
+                    required
+                    value={productionsPageState.pageSubtitle}
+                    onChange={(e) => setProductionsPageState({ ...productionsPageState, pageSubtitle: e.target.value })}
+                    style={{ marginBottom: 0 }}
+                  />
+                </div>
+                <button type="submit" className="save-btn-premium" style={{ width: 'auto', padding: '11px 22px' }} disabled={isSavingProdPage}>
+                  <LuSave size={14} style={{ marginRight: '6px' }} />
+                  {isSavingProdPage ? 'Saving...' : 'Save Header'}
+                </button>
+              </form>
+            </section>
 
             <div style={{
               display: 'grid',
@@ -1852,13 +1974,14 @@ const AdminDashboard = () => {
               margin: 'auto'
             }}>
               {productions.length > 0 ? productions.map((prod) => (
-                <div key={prod._id} className="prod-card" style={{
-                  backgroundColor: 'white',
-                  borderRadius: '10px',
-                  boxShadow: '0 10px 30px rgba(0,0,0,0.1)',
-                  position: 'relative'
+                <div key={prod._id} className="prod-card glass-hero-panel" style={{
+                  borderRadius: '14px',
+                  boxShadow: '0 10px 30px rgba(0,0,0,0.18)',
+                  position: 'relative',
+                  padding: 0,
+                  overflow: 'hidden'
                 }}>
-                  <div style={{ overflow: 'hidden', borderRadius: '10px 10px 0 0', position: 'relative' }}>
+                  <div style={{ overflow: 'hidden', borderRadius: '14px 14px 0 0', position: 'relative' }}>
                     <img 
                       src={resolveMediaUrl(prod.image)}
                       alt={prod.title} 
@@ -1869,7 +1992,7 @@ const AdminDashboard = () => {
                           className="pencil-edit-overlay" 
                           onClick={() => handleEditProdClick(prod)}
                           style={{
-                            backgroundColor: '#722F37', color: 'white', border: 'none', borderRadius: '50%', padding: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'
+                            backgroundColor: 'var(--wine, #722F37)', color: 'white', border: 'none', borderRadius: '50%', padding: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'
                           }}
                         >
                           <LuPencil size={18} />
@@ -1886,9 +2009,17 @@ const AdminDashboard = () => {
                   </div>
 
                   <div style={{ padding: '20px', textAlign: 'center' }}>
-                    <span style={{ fontSize: '0.8rem', color: '#722F37', fontWeight: 'bold' }}>{prod.year}</span>
-                    <h3 style={{ margin: '5px 0', color: '#4B0082', fontSize: '1.4rem' }}>{prod.title}</h3>
-                    <p style={{ fontStyle: 'italic', fontSize: '0.9rem', color: '#555' }}>{prod.subtitle}</p>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--typo-accent, var(--brand-pink))', fontWeight: 'bold' }}>{prod.year}</span>
+                    <h3 style={{ margin: '5px 0', color: 'var(--typo-h3, var(--brand-pink))', fontSize: '1.4rem' }}>{prod.title}</h3>
+                    <p style={{ fontStyle: 'italic', fontSize: '0.9rem', color: 'var(--typo-body-muted, #d1d5db)' }}>{prod.subtitle}</p>
+                    {prod.description && (
+                      <p style={{ fontSize: '0.85rem', color: 'var(--typo-body, #e5e7eb)', marginTop: '8px' }}>{prod.description}</p>
+                    )}
+                    {prod.videoUrl && (
+                      <div style={{ marginTop: '10px' }}>
+                        <video src={resolveMediaUrl(prod.videoUrl)} controls muted style={{ width: '100%', maxHeight: '150px', borderRadius: '8px', objectFit: 'cover' }} />
+                      </div>
+                    )}
                   </div>
                 </div>
               )) : (
@@ -3644,6 +3775,14 @@ const AdminDashboard = () => {
                   </div>
                 </div>
 
+                <div style={{ marginBottom: '20px' }}>
+                  <PageMediaManager
+                    media={purposeVisionState.media || []}
+                    onChange={(nextMedia) => setPurposeVisionState({ ...purposeVisionState, media: nextMedia })}
+                    title="Purpose & Vision Photos & Videos"
+                  />
+                </div>
+
                 <div style={{ display: 'flex', gap: '15px', flexWrap: 'wrap' }}>
                   <button type="submit" className="save-btn-premium" style={{ flex: 2, minWidth: '220px' }} disabled={isSavingPurposeVision}>
                     <LuSave size={15} style={{ marginRight: '6px' }} />
@@ -3678,6 +3817,71 @@ const AdminDashboard = () => {
               initialContent={aboutPageState}
               onSaved={(updated) => setAboutPageState(mergeAboutPage(updated))}
             />
+          </div>
+        )}
+
+        {activeTab === 'DMT Page' && (
+          <div className="admin-content-main fade-in">
+            <section className="management-card-premium" style={{ width: '100%' }}>
+              <div className="section-header-flex">
+                <div className="title-stack">
+                  <h3>DMT Page Editor (Text, Photos &amp; Videos)</h3>
+                  <span className="subtitle" style={{ color: 'var(--typo-body-muted, var(--brand-pink))' }}>
+                    Customize DMT page headings and upload photos or videos to showcase on the Dance Movement Therapy page.
+                  </span>
+                </div>
+              </div>
+
+              <form onSubmit={handleSaveDmtPage} style={{ marginTop: '20px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px', marginBottom: '16px' }}>
+                  <FormGroup>
+                    <Label style={{ fontSize: '0.85rem' }}>Eyebrow Label</Label>
+                    <Input className="modal-form-input" value={dmtPageState.eyebrow} onChange={(e) => setDmtPageState({ ...dmtPageState, eyebrow: e.target.value })} />
+                  </FormGroup>
+                  <FormGroup>
+                    <Label style={{ fontSize: '0.85rem' }}>Hero Title</Label>
+                    <Input className="modal-form-input" value={dmtPageState.heroTitle} onChange={(e) => setDmtPageState({ ...dmtPageState, heroTitle: e.target.value })} />
+                  </FormGroup>
+                  <FormGroup>
+                    <Label style={{ fontSize: '0.85rem' }}>Hero Quote</Label>
+                    <Input className="modal-form-input" value={dmtPageState.heroQuote} onChange={(e) => setDmtPageState({ ...dmtPageState, heroQuote: e.target.value })} />
+                  </FormGroup>
+                  <FormGroup>
+                    <Label style={{ fontSize: '0.85rem' }}>What is DMT Title</Label>
+                    <Input className="modal-form-input" value={dmtPageState.whatTitle} onChange={(e) => setDmtPageState({ ...dmtPageState, whatTitle: e.target.value })} />
+                  </FormGroup>
+                  <FormGroup>
+                    <Label style={{ fontSize: '0.85rem' }}>Benefits Section Title</Label>
+                    <Input className="modal-form-input" value={dmtPageState.benefitsTitle} onChange={(e) => setDmtPageState({ ...dmtPageState, benefitsTitle: e.target.value })} />
+                  </FormGroup>
+                  <FormGroup>
+                    <Label style={{ fontSize: '0.85rem' }}>Formats Section Title</Label>
+                    <Input className="modal-form-input" value={dmtPageState.formatsTitle} onChange={(e) => setDmtPageState({ ...dmtPageState, formatsTitle: e.target.value })} />
+                  </FormGroup>
+                </div>
+
+                <PageMediaManager
+                  media={dmtPageState.media || []}
+                  onChange={(nextMedia) => setDmtPageState({ ...dmtPageState, media: nextMedia })}
+                  title="DMT Page Photos & Videos"
+                />
+
+                <div style={{ display: 'flex', gap: '15px', marginTop: '20px' }}>
+                  <button type="submit" className="save-btn-premium" disabled={isSavingDmtPage}>
+                    <LuSave size={15} style={{ marginRight: '6px' }} />
+                    {isSavingDmtPage ? 'Saving DMT Page...' : 'Save DMT Page'}
+                  </button>
+                  <button
+                    type="button"
+                    className="save-btn-premium"
+                    style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.14)' }}
+                    onClick={() => setDmtPageState(mergeDmtPage(DEFAULT_DMT_PAGE))}
+                  >
+                    <LuRotateCcw size={15} style={{ marginRight: '6px' }} /> Reset Default
+                  </button>
+                </div>
+              </form>
+            </section>
           </div>
         )}
       </main>
@@ -3928,12 +4132,21 @@ const AdminDashboard = () => {
               <input type="text" required value={editFormData.year} onChange={e => setEditFormData({...editFormData, year: e.target.value})} placeholder="Year" />
               <input type="text" required value={editFormData.title} onChange={e => setEditFormData({...editFormData, title: e.target.value})} placeholder="Title" />
               <textarea value={editFormData.subtitle} onChange={e => setEditFormData({...editFormData, subtitle: e.target.value})} placeholder="Subtitle" />
+              <textarea value={editFormData.description || ''} onChange={e => setEditFormData({...editFormData, description: e.target.value})} placeholder="Full Description (Optional)" />
               <div className="PROD-MODAL-UPLOAD">
                 <label>Change Image (Choose File):</label>
-                <input type="file" onChange={e => setNewImageFile(e.target.files[0])} />
+                <input type="file" accept="image/*" onChange={e => setNewImageFile(e.target.files[0])} />
                 <div style={{marginTop: '10px'}}>
                   <label>Or Paste Image URL:</label>
                   <input type="text" value={editFormData.image} onChange={e => setEditFormData({...editFormData, image: e.target.value})} placeholder="https://..." style={{width: '100%', padding: '8px', background: '#333', border: '1px solid #555', color: 'white'}} />
+                </div>
+              </div>
+              <div className="PROD-MODAL-UPLOAD">
+                <label>Production Video (Optional File):</label>
+                <input type="file" accept="video/*" onChange={e => setEditProdVideoFile(e.target.files[0])} />
+                <div style={{marginTop: '10px'}}>
+                  <label>Or Paste Video URL:</label>
+                  <input type="text" value={editFormData.videoUrl || ''} onChange={e => setEditFormData({...editFormData, videoUrl: e.target.value})} placeholder="https://..." style={{width: '100%', padding: '8px', background: '#333', border: '1px solid #555', color: 'white'}} />
                 </div>
               </div>
               <div className="PROD-MODAL-ACTIONS">
@@ -3952,13 +4165,22 @@ const AdminDashboard = () => {
             <form onSubmit={handleAddProduction} className="PROD-MODAL-FORM">
               <input type="text" required value={newProdFormData.year} onChange={e => setNewProdFormData({...newProdFormData, year: e.target.value})} placeholder="Year (e.g. 2026)" />
               <input type="text" required value={newProdFormData.title} onChange={e => setNewProdFormData({...newProdFormData, title: e.target.value})} placeholder="Title of Production" />
-              <textarea required value={newProdFormData.subtitle} onChange={e => setNewProdFormData({...newProdFormData, subtitle: e.target.value})} placeholder="Brief subtitle or description" />
+              <textarea required value={newProdFormData.subtitle} onChange={e => setNewProdFormData({...newProdFormData, subtitle: e.target.value})} placeholder="Brief subtitle or tagline" />
+              <textarea value={newProdFormData.description || ''} onChange={e => setNewProdFormData({...newProdFormData, description: e.target.value})} placeholder="Full description (Optional)" />
               <div className="PROD-MODAL-UPLOAD">
                 <label>Cover Image (Choose File):</label>
-                <input type="file" onChange={e => setAddProdImageFile(e.target.files[0])} />
+                <input type="file" accept="image/*" onChange={e => setAddProdImageFile(e.target.files[0])} />
                 <div style={{marginTop: '10px'}}>
                   <label>Or Paste Image URL:</label>
                   <input type="text" value={newProdFormData.image} onChange={e => setNewProdFormData({...newProdFormData, image: e.target.value})} placeholder="https://..." style={{width: '100%', padding: '8px', background: '#333', border: '1px solid #555', color: 'white'}} />
+                </div>
+              </div>
+              <div className="PROD-MODAL-UPLOAD">
+                <label>Production Video (Optional File):</label>
+                <input type="file" accept="video/*" onChange={e => setNewProdVideoFile(e.target.files[0])} />
+                <div style={{marginTop: '10px'}}>
+                  <label>Or Paste Video URL:</label>
+                  <input type="text" value={newProdFormData.videoUrl || ''} onChange={e => setNewProdFormData({...newProdFormData, videoUrl: e.target.value})} placeholder="https://..." style={{width: '100%', padding: '8px', background: '#333', border: '1px solid #555', color: 'white'}} />
                 </div>
               </div>
               <div className="PROD-MODAL-ACTIONS">

@@ -41,26 +41,6 @@ const Contact = () => {
           <a href="https://www.instagram.com/rujutaa_wakhare?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==" target="_blank" rel="noopener noreferrer" className="modern-btn" style={{ textDecoration: 'none', width: '100%' }}>@rujutaa_wakhare</a>
         </section>
 
-        {/* Studio & Info Card */}
-        <section className="glass-hero-panel" style={{ padding: '30px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <div style={{ width: '80px', height: '80px', borderRadius: '50%', background: 'rgba(228, 145, 201, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '20px', boxShadow: '0 10px 20px rgba(0, 0, 0, 0.2)' }}>
-             <svg viewBox="0 0 24 24" width="40" height="40" fill="var(--brand-pink)">
-               <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/>
-             </svg>
-          </div>
-          <h2 style={{ color: 'var(--typo-h2, var(--light-gray))', fontFamily: 'var(--font-display)', fontSize: '1.6rem', marginBottom: '10px' }}>Studio Information</h2>
-          <p style={{ color: 'var(--typo-body, #d1d5db)', fontFamily: 'var(--font-body)', lineHeight: '1.6', fontSize: '0.95rem', marginBottom: '20px' }}>
-            Experience RUH firsthand at our physical batches.
-          </p>
-          <div style={{ background: 'rgba(0,0,0,0.3)', padding: '20px', borderRadius: '10px', width: '100%', maxWidth: '100%' }}>
-            <p style={{ margin: '10px 0', color: 'var(--typo-accent, var(--brand-pink))', fontWeight: 'bold', fontSize: '0.9rem' }}>📍 Main Studio Address:</p>
-            <p style={{ margin: '5px 0', color: 'var(--typo-body, var(--light-gray))', fontSize: '1rem' }}>Ruh Dance Production HQ</p>
-            <p style={{ margin: '5px 0', color: 'var(--typo-body-muted, #d1d5db)', fontSize: '0.85rem' }}>Available upon inquiry</p>
-            <p style={{ margin: '20px 0 10px 0', color: 'var(--typo-accent, var(--brand-pink))', fontWeight: 'bold', fontSize: '0.9rem' }}>✉️ Email Admissions:</p>
-            <p style={{ margin: '5px 0', color: 'var(--typo-body, var(--light-gray))', fontSize: '1rem' }}>sneha.hosadodde2004@gmail.com</p>
-          </div>
-        </section>
-
       </div>
     </div>
   );

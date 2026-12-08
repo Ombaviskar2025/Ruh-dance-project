@@ -7,6 +7,7 @@ import {
   mergeAboutPage
 } from '../utils/aboutPageDefaults';
 import InlineEditableText from '../components/InlineEditableText';
+import PageMediaShowcase from '../components/PageMediaShowcase';
 
 const About = ({ previewContent = null, isEditablePreview = false, onPreviewChange = null }) => {
   const [aboutPage, setAboutPage] = useState(() =>
@@ -140,6 +141,8 @@ const About = ({ previewContent = null, isEditablePreview = false, onPreviewChan
           ))}
         </div>
       </section>
+
+      <PageMediaShowcase media={activeContent.media} title="Photos & Videos" />
     </div>
   );
 };

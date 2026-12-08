@@ -135,6 +135,16 @@ const SettingsSchema = new mongoose.Schema({
     quote: {
       type: String,
       default: '“To dance is to be out of yourself. Larger, more beautiful, more powerful.”'
+    },
+    media: {
+      type: [
+        {
+          url: { type: String, required: true },
+          mediaType: { type: String, enum: ['image', 'video'], default: 'image' },
+          caption: { type: String, default: '' }
+        }
+      ],
+      default: []
     }
   },
   masterPage: {
@@ -262,7 +272,39 @@ const SettingsSchema = new mongoose.Schema({
     coreValues: {
       type: [String],
       default: ['Authenticity', 'Inclusivity', 'Healing', 'Excellence']
+    },
+    media: {
+      type: [
+        {
+          url: { type: String, required: true },
+          mediaType: { type: String, enum: ['image', 'video'], default: 'image' },
+          caption: { type: String, default: '' }
+        }
+      ],
+      default: []
     }
+  },
+  dmtPage: {
+    eyebrow: { type: String, default: 'Therapeutic Movement' },
+    heroTitle: { type: String, default: 'Dance Movement Therapy' },
+    heroQuote: { type: String, default: '"Embodying the soul through mindful motion."' },
+    whatTitle: { type: String, default: 'What is DMT?' },
+    benefitsTitle: { type: String, default: 'How DMT Helps You' },
+    formatsTitle: { type: String, default: 'Session Formats' },
+    media: {
+      type: [
+        {
+          url: { type: String, required: true },
+          mediaType: { type: String, enum: ['image', 'video'], default: 'image' },
+          caption: { type: String, default: '' }
+        }
+      ],
+      default: []
+    }
+  },
+  productionsPage: {
+    pageTitle: { type: String, default: 'Stage Productions' },
+    pageSubtitle: { type: String, default: 'WHERE STORYTELLING MEETS SPECTACLE' }
   }
 }, { timestamps: true });
 

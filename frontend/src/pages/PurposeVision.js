@@ -4,6 +4,8 @@ import { Modal, ModalHeader, ModalBody, ModalFooter, Button, Form, FormGroup, La
 import { LuPencil, LuPlus, LuTrash2, LuRotateCcw, LuSave } from 'react-icons/lu';
 import '../App.css';
 import { DEFAULT_PURPOSE_VISION, mergePurposeVision } from '../utils/purposeVisionDefaults';
+import PageMediaShowcase from '../components/PageMediaShowcase';
+import PageMediaManager from '../components/PageMediaManager';
 
 const API_BASE =
   process.env.NODE_ENV === 'development'
@@ -266,6 +268,10 @@ const PurposeVision = () => {
         </section>
       </div>
 
+      {content.media && content.media.length > 0 && (
+        <PageMediaShowcase media={content.media} title="Photos & Videos" />
+      )}
+
       {content.quote && (
         <div style={{ marginTop: '60px', textAlign: 'center', opacity: 0.8 }}>
           <p style={{ fontStyle: 'italic', color: 'var(--typo-body-muted, #d1d5db)', fontSize: '1.1rem' }}>{content.quote}</p>
@@ -356,6 +362,12 @@ const PurposeVision = () => {
                 onChange={(e) => setDraft({ ...draft, quote: e.target.value })}
               />
             </FormGroup>
+
+            <PageMediaManager
+              media={draft.media || []}
+              onChange={(nextMedia) => setDraft({ ...draft, media: nextMedia })}
+              title="Purpose & Vision Photos & Videos"
+            />
           </ModalBody>
           <ModalFooter style={{ justifyContent: 'space-between' }}>
             <Button type="button" color="secondary" outline onClick={handleResetDraft} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>

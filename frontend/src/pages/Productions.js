@@ -31,11 +31,16 @@ const defaultProductions = [
 const Productions = () => {
   const [productions, setProductions] = useState([]);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [productionsPage, setProductionsPage] = useState({
+    pageTitle: 'Stage Productions',
+    pageSubtitle: 'WHERE STORYTELLING MEETS SPECTACLE'
+  });
 
   // Edit Modal State
   const [editingProd, setEditingProd] = useState(null);
-  const [prodFormData, setProdFormData] = useState({ title: '', subtitle: '', year: '', image: '' });
+  const [prodFormData, setProdFormData] = useState({ title: '', subtitle: '', description: '', year: '', image: '', videoUrl: '' });
   const [newImageFile, setNewImageFile] = useState(null);
+  const [newVideoFile, setNewVideoFile] = useState(null);
 
   const fetchProductions = async () => {
     try {
@@ -62,12 +67,38 @@ const Productions = () => {
       } catch(e) {}
     }
     fetchProductions();
+
+    const fetchHeaderSettings = async () => {
+      try {
+        const res = await axios.get('https://ruh-dance-project.onrender.com/api/settings?noCache=1');
+        if (res.data?.success && res.data?.data?.productionsPage) {
+          setProductionsPage((prev) => ({ ...prev, ...res.data.data.productionsPage }));
+        }
+      } catch {
+        // Fallback silently
+      }
+    };
+    fetchHeaderSettings();
+
+    const handleProdPageUpdated = (e) => {
+      if (e.detail) setProductionsPage((prev) => ({ ...prev, ...e.detail }));
+    };
+    window.addEventListener('ruh-productions-page-updated', handleProdPageUpdated);
+    return () => window.removeEventListener('ruh-productions-page-updated', handleProdPageUpdated);
   }, []);
 
   const handleEditClick = (prod) => {
     setEditingProd(prod);
-    setProdFormData({ title: prod.title, subtitle: prod.subtitle, year: prod.year, image: prod.image });
+    setProdFormData({
+      title: prod.title || '',
+      subtitle: prod.subtitle || '',
+      description: prod.description || '',
+      year: prod.year || '',
+      image: prod.image || '',
+      videoUrl: prod.videoUrl || ''
+    });
     setNewImageFile(null);
+    setNewVideoFile(null);
   };
 
   const handleSaveProd = async (e) => {
@@ -76,8 +107,12 @@ const Productions = () => {
     const formData = new FormData();
     formData.append('title', prodFormData.title);
     formData.append('subtitle', prodFormData.subtitle);
+    formData.append('description', prodFormData.description || '');
     formData.append('year', prodFormData.year);
     if (newImageFile) formData.append('image', newImageFile);
+    else if (prodFormData.image !== undefined) formData.append('imageUrl', prodFormData.image);
+    if (newVideoFile) formData.append('video', newVideoFile);
+    else if (prodFormData.videoUrl !== undefined) formData.append('videoUrl', prodFormData.videoUrl);
 
     try {
       await axios.put(`https://ruh-dance-project.onrender.com/api/productions/${editingProd._id}`, formData, { 
@@ -98,8 +133,8 @@ const Productions = () => {
   return (
     <div className="fade-in modern-page-content" style={{ position: 'relative' }}>
       <header style={{ textAlign: 'center', marginBottom: '50px' }}>
-        <h2 className="hero-title-modern" style={{ fontSize: '2.5rem' }}>Stage Productions</h2>
-        <p className="hero-desc-modern" style={{ letterSpacing: '2px' }}>WHERE STORYTELLING MEETS SPECTACLE</p>
+        <h2 className="hero-title-modern" style={{ fontSize: '2.5rem' }}>{productionsPage.pageTitle}</h2>
+        <p className="hero-desc-modern" style={{ letterSpacing: '2px' }}>{productionsPage.pageSubtitle}</p>
       </header>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '40px', maxWidth: '1100px', margin: 'auto' }}>
@@ -134,6 +169,21 @@ const Productions = () => {
               <span style={{ fontSize: '0.8rem', color: 'var(--typo-accent, var(--brand-pink))' }}>{prod.year}</span>
               <h3 style={{ margin: '5px 0', color: 'var(--typo-h3, var(--light-gray))', fontFamily: 'var(--font-subheading, var(--font-display))' }}>{prod.title}</h3>
               <p style={{ fontStyle: 'italic', fontSize: '0.9rem', color: 'var(--typo-body-muted, #d1d5db)', fontFamily: 'var(--font-body)' }}>{prod.subtitle}</p>
+              {prod.description && (
+                <p style={{ marginTop: '10px', fontSize: '0.88rem', lineHeight: '1.55', color: 'var(--typo-body, #e5e7eb)', fontFamily: 'var(--font-body)' }}>
+                  {prod.description}
+                </p>
+              )}
+              {prod.videoUrl && (
+                <div style={{ marginTop: '14px', borderRadius: '10px', overflow: 'hidden' }}>
+                  <video
+                    src={resolveMediaUrl(prod.videoUrl)}
+                    controls
+                    playsInline
+                    style={{ width: '100%', maxHeight: '200px', objectFit: 'cover', display: 'block', borderRadius: '10px' }}
+                  />
+                </div>
+              )}
             </div>
           </div>
         ))}
@@ -170,6 +220,17 @@ const Productions = () => {
               <div>
                 <label style={{ color: '#d1d5db', fontSize: '0.9rem', marginBottom: '5px', display: 'block' }}>Subtitle text</label>
                 <textarea className="modern-form-input" style={{ minHeight: '60px', resize: 'vertical' }} required value={prodFormData.subtitle} onChange={e => setProdFormData({...prodFormData, subtitle: e.target.value})}></textarea>
+              </div>
+
+              <div>
+                <label style={{ color: '#d1d5db', fontSize: '0.9rem', marginBottom: '5px', display: 'block' }}>Description (Optional)</label>
+                <textarea className="modern-form-input" style={{ minHeight: '70px', resize: 'vertical' }} value={prodFormData.description} onChange={e => setProdFormData({...prodFormData, description: e.target.value})}></textarea>
+              </div>
+
+              <div style={{ background: 'rgba(0,0,0,0.3)', padding: '15px', borderRadius: '8px' }}>
+                <label style={{ display: 'block', marginBottom: '10px', color: 'var(--brand-pink)', fontSize: '0.9rem' }}>Production Video (Optional)</label>
+                <input type="file" accept="video/*" style={{ color: 'white', marginBottom: '8px' }} onChange={e => setNewVideoFile(e.target.files[0])} />
+                <input className="modern-form-input" placeholder="Or paste Video URL (https://...)" value={prodFormData.videoUrl} onChange={e => setProdFormData({...prodFormData, videoUrl: e.target.value})} />
               </div>
 
               <div style={{ display: 'flex', gap: '15px', marginTop: '10px' }}>

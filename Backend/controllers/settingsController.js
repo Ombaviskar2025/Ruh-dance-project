@@ -185,9 +185,54 @@ exports.updateSettings = async (req, res) => {
       }
     }
 
+    if (req.body.dmtPage !== undefined) {
+      let dmtObj = req.body.dmtPage;
+      if (typeof dmtObj === 'string') {
+        try {
+          dmtObj = JSON.parse(dmtObj);
+        } catch (e) {
+          console.error('DMT Page JSON parsing failed', e);
+        }
+      }
+      if (dmtObj && typeof dmtObj === 'object') {
+        const currentDmt = settings.dmtPage ? settings.dmtPage.toObject() : {};
+        settings.dmtPage = { ...currentDmt, ...dmtObj };
+        settings.markModified('dmtPage');
+      }
+    }
+
+    if (req.body.productionsPage !== undefined) {
+      let prodPageObj = req.body.productionsPage;
+      if (typeof prodPageObj === 'string') {
+        try {
+          prodPageObj = JSON.parse(prodPageObj);
+        } catch (e) {
+          console.error('Productions Page JSON parsing failed', e);
+        }
+      }
+      if (prodPageObj && typeof prodPageObj === 'object') {
+        const currentProdPage = settings.productionsPage ? settings.productionsPage.toObject() : {};
+        settings.productionsPage = { ...currentProdPage, ...prodPageObj };
+        settings.markModified('productionsPage');
+      }
+    }
+
     await settings.save();
     res.status(200).json({ success: true, data: settings });
   } catch (err) {
     res.status(500).json({ success: false, message: 'Server Error', error: err.message });
+  }
+};
+
+exports.uploadSettingsMedia = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'Please upload an image or video file.' });
+    }
+    const url = await upload.saveMedia(req.file.buffer, req.file.originalname, req.file.mimetype);
+    const mediaType = (req.file.mimetype || '').toLowerCase().startsWith('video/') ? 'video' : 'image';
+    res.status(200).json({ success: true, url, mediaType });
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Media upload failed', error: err.message });
   }
 };

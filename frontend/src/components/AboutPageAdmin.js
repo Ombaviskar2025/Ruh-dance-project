@@ -13,6 +13,7 @@ import {
   LuLayoutGrid
 } from 'react-icons/lu';
 import About from '../pages/About';
+import PageMediaManager from './PageMediaManager';
 import {
   DEFAULT_ABOUT_PAGE,
   mergeAboutPage,
@@ -372,6 +373,16 @@ const AboutPageAdmin = ({ initialContent, onSaved }) => {
                 <button type="button" className="master-small-btn add" onClick={handleAddCoreValue}>
                   <LuPlus size={14} /> Add Core Value
                 </button>
+              </div>
+            </div>
+
+            <div className="master-section-card">
+              <div className="master-section-body" style={{ borderTop: 'none' }}>
+                <PageMediaManager
+                  media={draft.media || []}
+                  onChange={(nextMedia) => handleFieldChange('media', nextMedia)}
+                  title="About Page Photos & Videos"
+                />
               </div>
             </div>
           </div>

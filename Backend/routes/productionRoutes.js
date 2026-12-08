@@ -14,19 +14,33 @@ router.get('/', async (req, res) => {
     }
 });
 
+const prodUpload = upload.fields([
+    { name: 'image', maxCount: 1 },
+    { name: 'video', maxCount: 1 }
+]);
+
 // 2. POST a new production
-router.post('/', protect, admin, upload.single('image'), async (req, res) => {
+router.post('/', protect, admin, prodUpload, async (req, res) => {
     try {
         let imageUrl = req.body.imageUrl || req.body.image || '';
-        if (req.file) {
-            imageUrl = await upload.uploadToCloudinary(req.file.buffer, req.file.mimetype);
+        const imageFile = req.files && req.files.image && req.files.image[0];
+        if (imageFile) {
+            imageUrl = await upload.saveMedia(imageFile.buffer, imageFile.originalname, imageFile.mimetype);
+        }
+
+        let videoUrl = req.body.videoUrl || '';
+        const videoFile = req.files && req.files.video && req.files.video[0];
+        if (videoFile) {
+            videoUrl = await upload.saveMedia(videoFile.buffer, videoFile.originalname, videoFile.mimetype);
         }
 
         const production = new Production({
             year: req.body.year,
             title: req.body.title,
             subtitle: req.body.subtitle,
+            description: req.body.description || '',
             image: imageUrl,
+            videoUrl,
         });
 
         const newProd = await production.save();
@@ -37,20 +51,29 @@ router.post('/', protect, admin, upload.single('image'), async (req, res) => {
 });
 
 // 3. UPDATE a production
-router.put('/:id', protect, admin, upload.single('image'), async (req, res) => {
+router.put('/:id', protect, admin, prodUpload, async (req, res) => {
     try {
         const updatedData = {
             year: req.body.year,
             title: req.body.title,
             subtitle: req.body.subtitle,
+            description: req.body.description !== undefined ? req.body.description : '',
         };
 
-        if (req.file) {
-            updatedData.image = await upload.uploadToCloudinary(req.file.buffer, req.file.mimetype);
-        } else if (req.body.imageUrl) {
+        const imageFile = req.files && req.files.image && req.files.image[0];
+        if (imageFile) {
+            updatedData.image = await upload.saveMedia(imageFile.buffer, imageFile.originalname, imageFile.mimetype);
+        } else if (req.body.imageUrl !== undefined) {
             updatedData.image = req.body.imageUrl;
-        } else if (req.body.image) {
+        } else if (req.body.image !== undefined) {
             updatedData.image = req.body.image;
+        }
+
+        const videoFile = req.files && req.files.video && req.files.video[0];
+        if (videoFile) {
+            updatedData.videoUrl = await upload.saveMedia(videoFile.buffer, videoFile.originalname, videoFile.mimetype);
+        } else if (req.body.videoUrl !== undefined) {
+            updatedData.videoUrl = req.body.videoUrl;
         }
 
         const production = await Production.findByIdAndUpdate(req.params.id, updatedData, { new: true });

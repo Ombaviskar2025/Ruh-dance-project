@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const upload = require('../middleware/multer');
 const { protect, admin } = require('../middleware/authMiddleware');
-const { getSettings, updateSettings } = require('../controllers/settingsController');
+const { getSettings, updateSettings, uploadSettingsMedia } = require('../controllers/settingsController');
 
 router.route('/')
   .get(getSettings)
@@ -16,5 +16,7 @@ router.route('/')
     ]),
     updateSettings
   );
+
+router.post('/upload-media', protect, admin, upload.single('media'), uploadSettingsMedia);
 
 module.exports = router;

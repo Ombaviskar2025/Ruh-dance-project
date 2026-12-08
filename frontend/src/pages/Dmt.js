@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import '../App.css';
 import './Dmt.css';
+import PageMediaShowcase from '../components/PageMediaShowcase';
+import { getCachedDmtPage, cacheDmtPage, mergeDmtPage } from '../utils/dmtPageDefaults';
 
 const TIME_SLOTS = [
   '09:00 AM', '10:00 AM', '11:00 AM',
@@ -43,6 +45,7 @@ const Dmt = () => {
   const [error, setError]           = useState('');
   const [myBookings, setMyBookings] = useState([]);
   const [showBookings, setShowBookings] = useState(false);
+  const [dmtPage, setDmtPage] = useState(() => getCachedDmtPage());
 
   // Pre-fill from localStorage if user is logged in
   useEffect(() => {
@@ -50,6 +53,24 @@ const Dmt = () => {
     if (user?.fullName)  setForm(f => ({ ...f, name: user.fullName }));
     if (user?.email)     setForm(f => ({ ...f, email: user.email }));
     if (user?.phone)     setForm(f => ({ ...f, phone: user.phone || '' }));
+
+    const fetchDmtSettings = async () => {
+      try {
+        const res = await axios.get('https://ruh-dance-project.onrender.com/api/settings?noCache=1');
+        if (res.data?.success && res.data?.data?.dmtPage) {
+          setDmtPage(cacheDmtPage(res.data.data.dmtPage));
+        }
+      } catch {
+        // Fallback silently
+      }
+    };
+    fetchDmtSettings();
+
+    const handleDmtUpdated = (e) => {
+      if (e.detail) setDmtPage(mergeDmtPage(e.detail));
+    };
+    window.addEventListener('ruh-dmt-page-updated', handleDmtUpdated);
+    return () => window.removeEventListener('ruh-dmt-page-updated', handleDmtUpdated);
   }, []);
 
   const fetchMyBookings = async () => {
@@ -110,9 +131,9 @@ const Dmt = () => {
         <div className="dmt-hero-orb dmt-orb-1" />
         <div className="dmt-hero-orb dmt-orb-2" />
         <div className="dmt-hero-inner">
-          <span className="dmt-eyebrow">Therapeutic Movement</span>
-          <h1 className="dmt-hero-title">Dance Movement<br />Therapy</h1>
-          <p className="dmt-hero-quote">"Embodying the soul through mindful motion."</p>
+          <span className="dmt-eyebrow">{dmtPage.eyebrow}</span>
+          <h1 className="dmt-hero-title">{dmtPage.heroTitle}</h1>
+          <p className="dmt-hero-quote">{dmtPage.heroQuote}</p>
           <div className="dmt-hero-actions">
             <button className="dmt-cta-btn" onClick={openModal}>Book a Session</button>
             <button
@@ -129,7 +150,7 @@ const Dmt = () => {
       <section className="dmt-section">
         <div className="dmt-what-grid">
           <div className="dmt-what-text">
-            <h2 className="dmt-section-title">What is DMT?</h2>
+            <h2 className="dmt-section-title">{dmtPage.whatTitle}</h2>
             <p className="dmt-body-text">
               Dance/Movement Therapy (DMT) is the psychotherapeutic use of movement to promote
               emotional, social, cognitive, and physical integration. At Ruh, we believe the
@@ -154,7 +175,7 @@ const Dmt = () => {
 
       {/* ── BENEFITS ─────────────────────────────── */}
       <section className="dmt-section dmt-benefits-section">
-        <h2 className="dmt-section-title" style={{ textAlign: 'center' }}>How DMT Helps You</h2>
+        <h2 className="dmt-section-title" style={{ textAlign: 'center' }}>{dmtPage.benefitsTitle}</h2>
         <p className="dmt-body-text" style={{ textAlign: 'center', maxWidth: '600px', margin: '0 auto 40px' }}>
           Every session is tailored to your unique needs. Here's what our clients experience:
         </p>
@@ -171,7 +192,7 @@ const Dmt = () => {
 
       {/* ── SESSION TYPES ────────────────────────── */}
       <section className="dmt-section">
-        <h2 className="dmt-section-title" style={{ textAlign: 'center' }}>Session Formats</h2>
+        <h2 className="dmt-section-title" style={{ textAlign: 'center' }}>{dmtPage.formatsTitle}</h2>
         <div className="dmt-formats-grid">
           {[
             { icon: '👤', type: 'Individual', desc: 'One-on-one with your therapist. Deeply personal and private.' },
@@ -180,8 +201,8 @@ const Dmt = () => {
           ].map(f => (
             <div key={f.type} className="dmt-format-card" onClick={() => { setForm(v => ({...v, sessionType: f.type})); openModal(); }}>
               <span style={{ fontSize: '2.5rem' }}>{f.icon}</span>
-              <h4 style={{ color: 'var(--brand-pink)', margin: '15px 0 10px' }}>{f.type}</h4>
-              <p style={{ color: 'rgba(255,255,255,0.65)', fontSize: '0.9rem', lineHeight: '1.6' }}>{f.desc}</p>
+              <h4 style={{ color: 'var(--typo-h1-fallback, var(--typo-h3, var(--brand-pink)))', margin: '15px 0 10px' }}>{f.type}</h4>
+              <p style={{ color: 'var(--typo-body, rgba(255,255,255,0.65))', fontSize: '0.9rem', lineHeight: '1.6' }}>{f.desc}</p>
               <button className="dmt-outline-btn" style={{ marginTop: '20px', fontSize: '0.8rem', padding: '9px 22px' }}>
                 Book {f.type}
               </button>
@@ -189,6 +210,12 @@ const Dmt = () => {
           ))}
         </div>
       </section>
+
+      {dmtPage.media && dmtPage.media.length > 0 && (
+        <section className="dmt-section">
+          <PageMediaShowcase media={dmtPage.media} title="DMT Photos & Videos" />
+        </section>
+      )}
 
       {/* ── MY BOOKINGS ──────────────────────────── */}
       {showBookings && (
