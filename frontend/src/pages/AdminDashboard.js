@@ -217,6 +217,7 @@ const AdminDashboard = () => {
   const [editingGuru, setEditingGuru] = useState(null);
   const [guruFormData, setGuruFormData] = useState({ name: '', style: '', description: '', instagram: '' });
   const [newGuruImageFile, setNewGuruImageFile] = useState(null);
+  const [isSavingGurusHeader, setIsSavingGurusHeader] = useState(false);
   
   // Production Edit State
   const [editingProd, setEditingProd] = useState(null);
@@ -705,6 +706,28 @@ const AdminDashboard = () => {
         setEditingProd(null);
         fetchData(); 
     } catch (err) { alert("Update failed."); }
+  };
+
+  const handleSaveGurusHeader = async (e) => {
+    e.preventDefault();
+    setIsSavingGurusHeader(true);
+    const cleaned = mergeMasterPage(masterPageState);
+    try {
+      const res = await axios.post(
+        'https://ruh-dance-project.onrender.com/api/settings',
+        { masterPage: cleaned },
+        config
+      );
+      if (res.data?.success) {
+        const cached = cacheMasterPage(cleaned);
+        setMasterPageState(cached);
+        alert('Gurus section title updated!');
+      }
+    } catch (err) {
+      alert('Failed to update Gurus title: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setIsSavingGurusHeader(false);
+    }
   };
 
   const handleSaveProductionsPageHeader = async (e) => {
@@ -1913,6 +1936,34 @@ const AdminDashboard = () => {
 
         {activeTab === 'Gurus' && (
           <div className="admin-content-main">
+            <section className="management-card-premium" style={{ marginBottom: '24px' }}>
+              <form onSubmit={handleSaveGurusHeader} style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                <div style={{ flex: 1, minWidth: '220px' }}>
+                  <label style={{ display: 'block', fontSize: '0.8rem', marginBottom: '5px', color: 'var(--typo-body-muted, #ccc)' }}>Section Title</label>
+                  <input
+                    className="modal-form-input"
+                    required
+                    value={masterPageState.gurusTitle || ''}
+                    onChange={(e) => setMasterPageState({ ...masterPageState, gurusTitle: e.target.value })}
+                    style={{ marginBottom: 0 }}
+                  />
+                </div>
+                <div style={{ flex: 2, minWidth: '260px' }}>
+                  <label style={{ display: 'block', fontSize: '0.8rem', marginBottom: '5px', color: 'var(--typo-body-muted, #ccc)' }}>Section Subtitle</label>
+                  <input
+                    className="modal-form-input"
+                    required
+                    value={masterPageState.gurusSubtitle || ''}
+                    onChange={(e) => setMasterPageState({ ...masterPageState, gurusSubtitle: e.target.value })}
+                    style={{ marginBottom: 0 }}
+                  />
+                </div>
+                <button type="submit" className="save-btn-premium" style={{ width: 'auto', padding: '11px 22px' }} disabled={isSavingGurusHeader}>
+                  <LuSave size={14} style={{ marginRight: '6px' }} />
+                  {isSavingGurusHeader ? 'Saving...' : 'Save Title'}
+                </button>
+              </form>
+            </section>
             <section className="management-card-full">
               <div className="section-header-flex" style={{ padding: '20px 25px' }}>
                 <h3>Gurus Management</h3>
