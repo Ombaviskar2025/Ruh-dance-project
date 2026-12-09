@@ -9,7 +9,7 @@ export const DEFAULT_LOGO = {
   size: 44,
   borderRadius: 8,
   objectFit: 'cover', // 'cover' | 'contain'
-  showBrandText: true,
+  showBrandText: false,
   showInLoader: true,
   showInAdminSidebar: true,
   faviconUrl: ''
