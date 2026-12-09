@@ -47,7 +47,17 @@ const upload = multer({
   limits: { fileSize: 100 * 1024 * 1024 }, // 100 MB limit
   fileFilter: (req, file, cb) => {
     const mime = (file.mimetype || '').toLowerCase();
-    if (ALLOWED_MIME_TYPES.has(mime) || mime.startsWith('image/') || mime.startsWith('video/')) {
+    const ext = path.extname(file.originalname || '').toLowerCase();
+    const allowedExts = new Set([
+      '.jpg', '.jpeg', '.png', '.gif', '.webp', '.svg', '.ico',
+      '.mp4', '.webm', '.mov', '.avi', '.mkv', '.m4v'
+    ]);
+    if (
+      ALLOWED_MIME_TYPES.has(mime) ||
+      mime.startsWith('image/') ||
+      mime.startsWith('video/') ||
+      allowedExts.has(ext)
+    ) {
       return cb(null, true);
     }
     return cb(new Error('Unsupported file type. Only image and video files are allowed.'));

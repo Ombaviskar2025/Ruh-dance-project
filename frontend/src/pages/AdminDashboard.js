@@ -1019,7 +1019,7 @@ const AdminDashboard = () => {
         fetchData();
       }
     } catch (err) {
-      alert("Failed to update settings");
+      alert('Failed to update settings: ' + (err.response?.data?.message || err.message));
     } finally {
       setIsUpdatingSettings(false);
       setVideoUploadProgress(0);
