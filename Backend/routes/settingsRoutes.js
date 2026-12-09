@@ -4,16 +4,21 @@ const upload = require('../middleware/multer');
 const { protect, admin } = require('../middleware/authMiddleware');
 const { getSettings, updateSettings, uploadSettingsMedia } = require('../controllers/settingsController');
 
+const handleSettingsUpload = (req, res, next) => {
+  upload.any()(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({ success: false, message: err.message || 'File upload error' });
+    }
+    next();
+  });
+};
+
 router.route('/')
   .get(getSettings)
   .post(
     protect,
     admin,
-    upload.fields([
-      { name: 'homeVideoUrl', maxCount: 1 },
-      { name: 'logoFile', maxCount: 1 },
-      { name: 'faviconFile', maxCount: 1 },
-    ]),
+    handleSettingsUpload,
     updateSettings
   );
 

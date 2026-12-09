@@ -20,7 +20,14 @@ exports.updateSettings = async (req, res) => {
       settings = new Settings();
     }
 
-    const videoFile = req.file || (req.files && req.files.homeVideoUrl && req.files.homeVideoUrl[0]);
+    const getUploadedFile = (fieldName) => {
+      if (Array.isArray(req.files)) {
+        return req.files.find((f) => f.fieldname === fieldName);
+      }
+      return req.files && req.files[fieldName] && req.files[fieldName][0];
+    };
+
+    const videoFile = req.file || getUploadedFile('homeVideoUrl');
     if (videoFile) {
       // Upload video/image to Cloudinary / GridFS
       settings.homeVideoUrl = await upload.saveMedia(videoFile.buffer, videoFile.originalname, videoFile.mimetype);
@@ -28,8 +35,8 @@ exports.updateSettings = async (req, res) => {
       settings.homeVideoUrl = req.body.homeVideoUrl;
     }
 
-    const logoFile = req.files && req.files.logoFile && req.files.logoFile[0];
-    const faviconFile = req.files && req.files.faviconFile && req.files.faviconFile[0];
+    const logoFile = getUploadedFile('logoFile');
+    const faviconFile = getUploadedFile('faviconFile');
 
     if (req.body.logo !== undefined || logoFile || faviconFile) {
       let logoObj = {};
