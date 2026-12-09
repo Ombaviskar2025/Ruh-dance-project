@@ -44,7 +44,7 @@ const storage = multer.memoryStorage();
 
 const upload = multer({
   storage,
-  limits: { fileSize: 100 * 1024 * 1024 }, // 100 MB limit
+  limits: { fileSize: 500 * 1024 * 1024 }, // 500 MB limit
   fileFilter: (req, file, cb) => {
     const mime = (file.mimetype || '').toLowerCase();
     const ext = path.extname(file.originalname || '').toLowerCase();
