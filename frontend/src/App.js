@@ -228,8 +228,8 @@ function App() {
                   />
                 )}
                 <div>
-                  <h1 className="logo-text">{logoSettings.showBrandText !== false ? (logoSettings.brandName || 'RUH') : ''}</h1>
-                  <span className="logo-subtext">{logoSettings.showBrandText !== false ? (logoSettings.brandSubtext || 'Dance Production') : ''}</span>
+                  
+                  
                 </div>
               </Link>
             </div>
